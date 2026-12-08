@@ -1,0 +1,19 @@
+prometheus:
+  url: http://monitoring-kube-prometheus-prometheus.default.svc
+  port: 9090
+
+metricsRelistInterval: 15s
+
+rules:
+  default: false
+  custom: []
+  external:
+    - seriesQuery: '{__name__="http_server_requests_seconds_count", namespace!="", service="autoscale-demo"}'
+      resources:
+        overrides:
+          namespace:
+            resource: namespace
+      name:
+        matches: ".*"
+        as: autoscale_requests_per_second
+      metricsQuery: 'sum(rate(<<.Series>>{<<.LabelMatchers>>, uri!~"/actuator.*"}[30s])) by (namespace)'

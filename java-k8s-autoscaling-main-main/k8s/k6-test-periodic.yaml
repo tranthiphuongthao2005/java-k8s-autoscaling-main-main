@@ -1,0 +1,14 @@
+apiVersion: k6.io/v1alpha1
+kind: TestRun
+metadata:
+  name: autoscale-periodic
+  labels:
+    app: k6
+spec:
+  parallelism: 1
+  script:
+    configMap:
+      name: autoscale-comparison-script
+      file: test.js
+  arguments: --env LOAD_PROFILE=periodic --out experimental-prometheus-rw --env K6_PROMETHEUS_RW_SERVER_URL=http://prometheus-operated:9090/api/v1/write
+  cleanup: post
