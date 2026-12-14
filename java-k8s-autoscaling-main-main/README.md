@@ -126,7 +126,7 @@ The application exposes `/api/work?cpuMillis=100` for reproducible, bounded CPU 
 
 The experiment SLO is p95 request latency below 500 ms, HTTP failure rate below 1%, and combined failed-or-slower-than-500-ms request rate below 5%. Each profile takes 140 seconds. Do not run policies concurrently against the same deployment.
 
-On Windows, start a run from the project directory:
+On Windows, start a run from the project directory. Both modes require Python 3.9+ and target the `kind-autoscale-demo` context in namespace `default`. The runner waits for one Ready pod and three low-traffic samples before activating a policy. Use a loopback URL for local Prometheus.
 
 ```powershell
 .\run-experiment.ps1 -Policy cpu -Profile burst -Campaign final -UseLocalK6
@@ -134,7 +134,9 @@ On Windows, start a run from the project directory:
 .\run-experiment.ps1 -Policy forecast -Profile burst -Campaign final -UseLocalK6
 ```
 
-Repeat with `-Profile periodic` for the cyclic pattern. Use the same `-Campaign` value for runs that belong in one comparison. `-UseLocalK6` runs host-installed k6 against `http://localhost:8080`, exports a k6 summary, queries Prometheus for replica/CPU/memory samples, and writes per-run JSON results under `results/<campaign>/`. It also updates a median comparison across that campaign. Without that switch, the Kubernetes k6 operator runs the test in-cluster; the automatic JSON report requires local k6.
+Repeat with `-Profile periodic` for the cyclic pattern. Use the same `-Campaign` value for comparable runs. With `-UseLocalK6`, host-installed k6 targets `http://localhost:8080`. The runner exports a summary, collects resource samples, and updates the median comparison in `results/<campaign>/`. Each attempt has a unique `*-run.json` with status and artifact names. Without that switch, the runner submits a Kubernetes TestRun and returns `submitted`. Automatic SLO and cost reports require local k6.
+
+See the [experiment flow](dashboard/docs/experiment-flow.md) for the Python interface and offline tests.
 
 If Prometheus at `localhost:9090` is slow or unreachable from Windows, open a second terminal and keep this port-forward running:
 

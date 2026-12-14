@@ -44,6 +44,11 @@ def main():
             "policy": policy,
             "profile": profile,
             "runs": len(results),
+            "runs_meeting_all_slos": sum(
+                all(result.get("slo_met", {}).get(field) is True for field in SLO_FIELDS)
+                and result.get("status", "passed") == "passed"
+                for result in results
+            ),
         }
         for field in FIELDS:
             values = [result[field] for result in results if result.get(field) is not None]
@@ -60,12 +65,15 @@ def main():
     output = Path(args.output)
     output.write_text(json.dumps(comparison, indent=2) + "\n", encoding="utf-8")
     print(f"{'Policy':<12} {'Profile':<10} {'Runs':>4} {'p95 ms':>10} {'SLO violations':>16} {'Cost':>12}")
+    def display(value, spec):
+        return "N/A" if value is None else format(value, spec)
+
     for row in comparison:
         print(
             f"{row['policy']:<12} {row['profile']:<10} {row['runs']:>4} "
-            f"{(row['median_latency_p95_ms'] or 0):>10.2f} "
-            f"{(row['median_slo_violation_rate'] or 0):>16.4%} "
-            f"{(row['median_estimated_resource_cost'] or 0):>12.6f}"
+            f"{display(row['median_latency_p95_ms'], '.2f'):>10} "
+            f"{display(row['median_slo_violation_rate'], '.4%'):>16} "
+            f"{display(row['median_estimated_resource_cost'], '.6f'):>12}"
         )
     print(f"Wrote campaign comparison to {output}")
 

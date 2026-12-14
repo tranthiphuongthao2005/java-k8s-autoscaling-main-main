@@ -1,0 +1,131 @@
+# Autoscaling Lab — Kế hoạch triển khai và theo dõi tiến độ
+
+## Trạng thái hiện tại
+
+| Mục | Nội dung |
+| --- | --- |
+| Cập nhật gần nhất | 15/12/2026 |
+| Tiến độ | 1/8 giai đoạn hoàn thành, 4/32 đầu việc |
+| Đang làm | Đã nghiệm thu Phase 1 bằng dữ liệu mẫu. Dừng chờ xác nhận |
+| Bước tiếp theo | 2.1 — Khởi tạo FastAPI và SQLite, giới hạn truy cập local |
+| Cần kiểm tra trước khi chạy thật | Docker, kind, kubectl, Helm, Bash trên Windows, Python, Node.js, k6 và khả năng truy cập Prometheus |
+
+## Mục tiêu
+
+Từ một giao diện trên Windows, người dùng có thể kiểm tra môi trường, chọn chính sách, chạy thử nghiệm, quan sát co giãn và so sánh chi phí với SLO. Giữ cách chạy bằng terminal để tái lập kết quả.
+
+Luồng demo dự kiến đi từ `start-dashboard.bat` → kiểm tra môi trường → thiết lập nếu cần → chọn chính sách và mẫu tải → chạy một lượt hoặc cả đợt → xem kết quả → xuất báo cáo.
+
+## Cách cập nhật
+
+- Đọc trạng thái và nhật ký trước mỗi đợt làm việc. Khi bắt đầu, ghi rõ mục đang làm.
+- Sau mỗi đợt, đánh dấu các mục đã kiểm chứng bằng `[x]`, cập nhật ngày, tiến độ, vướng mắc và bước tiếp theo. Giữ `[ ]` cho phần chưa hoàn tất.
+- Thêm một dòng nhật ký kể cả khi đang làm dở. Ghi file liên quan, kiểm thử đã chạy, kết quả và phần chưa kiểm chứng. Giữ lại lịch sử cũ.
+- Chỉ tính hoàn thành một giai đoạn khi đạt tiêu chí nghiệm thu. Nếu thay đổi phạm vi hoặc thông số, ghi lý do và ảnh hưởng đến khả năng so sánh kết quả.
+
+## Kiến trúc dự kiến
+
+| Thành phần | Vai trò |
+| --- | --- |
+| React, TypeScript, Vite, Tailwind CSS, shadcn/ui, Recharts | Giao diện tiếng Việt tại `localhost:5173`, biểu đồ và chế độ sáng/tối |
+| FastAPI, REST, SSE | Backend tại `localhost:8000` quản lý tác vụ nền, truyền tiến độ, metrics và logs |
+| Kubernetes Python Client, Prometheus API | Quản lý tài nguyên trong cluster thử nghiệm và đọc dữ liệu đo |
+| k6 local, SQLite, thư mục `results/` | Chạy tải, lưu trạng thái, cấu hình và đường dẫn tới JSON/CSV gốc |
+| Spring Boot, kind, Grafana, Prometheus Adapter, Forecast Controller | Tận dụng hệ thống hiện có, tách giao diện quản lý khỏi dịch vụ chịu tải |
+
+Dự kiến đặt mã mới trong `dashboard/frontend/` và `dashboard/backend/`. Tái sử dụng `tools/`, `load-tests/test.js`, `k8s/` và các script hiện có. Các công nghệ và đường dẫn trên là phương án dự kiến.
+
+## Lộ trình
+
+### 1. Chuẩn hóa quy trình chạy một lượt
+
+- [x] Rà soát `run-experiment.ps1`, `setup-demo.sh`, `load-tests/test.js` và ba script Python trong `tools/`. Ghi rõ khác biệt giữa k6 local và k6 Operator trong [tài liệu luồng thực nghiệm](dashboard/docs/experiment-flow.md).
+- [x] Chuẩn hóa cấu hình, mã lượt chạy, thời gian bắt đầu/kết thúc, kết quả, lỗi và đường dẫn dữ liệu gốc. Dùng chung logic cho CLI và dashboard.
+- [x] Kiểm tra điều kiện chạy trước khi thay đổi cluster. Khóa chạy đồng thời, tắt chính sách cũ, đưa về 1 Pod Ready, chờ tải ổn định, bật chính sách mới và kiểm tra metrics.
+- [x] Phân biệt lượt đạt SLO, vi phạm SLO, lỗi hạ tầng, thiếu dữ liệu và bị hủy. Giữ kết quả khi k6 chỉ báo trượt ngưỡng.
+
+**Nghiệm thu** — Kiểm thử được các trạng thái trên bằng dữ liệu mẫu. CLI vẫn tạo được summary JSON, resources CSV và results JSON với cùng cách tính.
+
+### 2. Backend quản lý môi trường
+
+- [ ] Tạo FastAPI và SQLite. Chỉ lắng nghe trên loopback, giới hạn nguồn giao diện và các thao tác được phép.
+- [ ] Kiểm tra công cụ, cổng, cluster, ứng dụng, Metrics Server, Prometheus, Grafana, Adapter và k6. Trả về lỗi cụ thể khi thiếu thành phần.
+- [ ] Chỉ thao tác với context `kind-autoscale-demo`, namespace `default` và tài nguyên thuộc bài thử. Không phụ thuộc context mặc định của máy.
+- [ ] Hỗ trợ setup, deploy, rebuild và theo dõi logs. Tách thao tác kiểm tra chỉ đọc khỏi thao tác thay đổi môi trường.
+
+**Nghiệm thu** — Đọc được trạng thái thật. Khi sai cluster, backend từ chối thao tác ghi. Khi mất Prometheus, API báo thiếu dữ liệu.
+
+### 3. Tổng quan và quản lý cluster
+
+- [ ] Làm giao diện điều hướng, trang Overview và Cluster, danh sách Pod, nút kiểm tra, thiết lập, triển khai và liên kết Grafana/Prometheus.
+- [ ] Hiển thị replica mong muốn, hiện tại, Ready, CPU, RAM, RPS và chính sách đang chạy.
+- [ ] Hiển thị P95, vi phạm SLO và chi phí tích lũy khi có nguồn dữ liệu phù hợp. Ghi rõ cửa sổ đo, nguồn, đơn vị và thời điểm cập nhật.
+- [ ] Truyền cập nhật qua SSE, xử lý kết nối lại, dữ liệu cũ và trạng thái trống.
+
+**Nghiệm thu** — Đối chiếu biểu đồ với kubectl và Prometheus trong cùng khoảng thời gian. Dữ liệu thiếu không bị hiển thị thành số 0.
+
+### 4. Cấu hình chính sách và chạy thử nghiệm
+
+- [ ] Làm trang Policies cho CPU HPA, RPS HPA và Forecast. Cho chỉnh giới hạn Pod, ngưỡng, cửa sổ ổn định, số mẫu và thời gian dự báo.
+- [ ] Làm trang Experiment cho Burst, Periodic, Ramp và Custom. Kiểm tra giới hạn RPS, thời lượng, CPU work và ngưỡng SLO trước khi chạy.
+- [ ] Hỗ trợ bắt đầu, dừng, theo dõi giai đoạn tải, logs, biểu đồ và lưu cấu hình thực tế của từng lượt.
+- [ ] Ngăn đổi chính sách giữa lượt. Khi dừng, kết thúc đúng tiến trình tải và giải phóng khóa sau khi dọn dẹp.
+
+**Nghiệm thu** — Chạy được từng chính sách từ giao diện, xác nhận chỉ một chính sách hoạt động. Refresh trang vẫn xem tiếp lượt đang chạy.
+
+### 5. Tự động hóa benchmark
+
+- [ ] Cho chọn chính sách, mẫu tải, số lần lặp và cooldown. Mặc định 3 × 3 × 3 = 27 lượt tuần tự, mỗi lượt tải 140 giây, cooldown dự kiến 60 giây giữa các lượt.
+- [ ] Hiển thị ma trận tiến độ, lượt hiện tại, thời gian còn lại và lý do lỗi. Chờ đủ điều kiện ổn định trước lượt kế tiếp.
+- [ ] Hỗ trợ tạm dừng sau lượt, tiếp tục, dừng và chạy lại riêng lượt lỗi. Lưu hàng đợi để nhận diện lượt gián đoạn sau khi backend khởi động lại.
+- [ ] Tách tác vụ khỏi vòng đời trình duyệt. Không tính trùng lượt thử lại hoặc gộp cấu hình không tương thích.
+
+**Nghiệm thu** — Kiểm thử hàng đợi 27 lượt, đóng/mở trình duyệt, tạm dừng và thử lại. Chạy một đợt ngắn trên cluster thật trước benchmark đầy đủ.
+
+### 6. Kết quả, lịch sử và báo cáo
+
+- [ ] Làm trang Results và History, xem lại cấu hình, logs, dữ liệu gốc, chạy lại và nhập JSON tương thích.
+- [ ] Tổng hợp trung vị theo chính sách và mẫu tải. Hiển thị số lượt hợp lệ, số lượt đạt đồng thời cả ba tiêu chí, lỗi HTTP, P95, vi phạm SLO, Pod-minutes và chi phí.
+- [ ] Vẽ biểu đồ chi phí, SLO, CPU/RAM, replica trung bình/đỉnh và mức tiết kiệm so với CPU HPA.
+- [ ] Xếp hạng riêng từng mẫu tải. Mặc định chỉ xét nhóm đủ số lượt và tất cả lượt đạt SLO, chọn chi phí trung vị thấp nhất, dùng P95 trung vị khi bằng chi phí. Báo rõ khi chưa đủ dữ liệu hoặc không có nhóm đạt.
+- [ ] Xuất CSV, JSON và PDF kèm cấu hình, đơn giá, cửa sổ đo và giới hạn thực nghiệm.
+
+**Nghiệm thu** — Đối chiếu số liệu với script CLI và phép tính độc lập. Kiểm tra trường hợp thiếu mẫu, trượt SLO, hòa chi phí và nhập trùng.
+
+### 7. Mở rộng đánh giá nghiên cứu
+
+- [ ] Vẽ Actual RPS và Predicted RPS theo đúng thời điểm đích, tính MAE và RMSE trên các cặp mẫu hợp lệ.
+- [ ] Bổ sung Fixed Replicas làm mốc so sánh và Stress có giới hạn tải. Tách riêng khỏi bộ 27 lượt gốc.
+- [ ] Đo thời gian từ khi tăng tải đến lúc Pod mới Ready, thời gian thu hồi và chi phí sau tải. Báo cáo riêng cửa sổ hồi phục.
+
+**Nghiệm thu** — Tái tính được các chỉ số từ dữ liệu lưu. Kết quả mở rộng không làm thay đổi cách so sánh với bài trình bày cũ.
+
+### 8. Kiểm thử tích hợp và bàn giao
+
+- [ ] Tạo `start-dashboard.ps1` và `start-dashboard.bat` để khởi động trên Windows, kiểm tra phụ thuộc và mở trình duyệt khi hệ thống sẵn sàng.
+- [ ] Kiểm thử từ giao diện đến cluster, gồm trường hợp mất metrics, lỗi k6, sai context, dừng giữa chừng và phục hồi.
+- [ ] Chạy benchmark thật đủ 27 lượt, kiểm tra báo cáo với dữ liệu gốc và lưu minh chứng.
+- [ ] Hoàn thiện giao diện, README, hướng dẫn demo nhanh, cách chạy CLI và xử lý sự cố.
+
+**Nghiệm thu** — Có thể khởi động, kiểm tra môi trường, chạy thử, theo dõi, so sánh và xuất báo cáo từ giao diện. Ghi rõ các bước cài đặt ban đầu và giới hạn còn lại.
+
+## Mốc đối chiếu với project hiện tại
+
+| Thông số | Giá trị mặc định cần giữ |
+| --- | --- |
+| Chính sách | CPU 70%, RPS 2 request/giây/Pod, Forecast dự báo trước 30 giây từ tối đa 6 mẫu cách nhau 10 giây |
+| Tài nguyên | 1–5 replica, mỗi replica yêu cầu 0,2 CPU và 0,25 GiB RAM |
+| Tải | Burst 2→6→2, Periodic 2→4→2 lặp 3 chu kỳ, Ramp 2→6→2 RPS. Endpoint `/api/work?cpuMillis=100` |
+| Request vi phạm | HTTP khác 200 hoặc thời lượng vượt 500 ms. Mỗi request được tính tối đa một lần |
+| Lượt đạt SLO | P95 < 500 ms, tỷ lệ lỗi HTTP < 1% và tỷ lệ request vi phạm < 5% |
+| Chi phí quy đổi | Tổng số giờ replica mong muốn × (0,2 × 0,04 + 0,25 × 0,004) = số giờ replica × 0,009 USD |
+
+Phân biệt replica mong muốn dùng tính chi phí với Pod Ready dùng đánh giá khả năng phục vụ. Ghi lại khác biệt cấu hình giữa các chính sách, đặc biệt cửa sổ ổn định khi tăng Pod. Số liệu trên slide chỉ dùng tham khảo khi chưa có file đo gốc.
+
+## Nhật ký thực hiện
+
+| Ngày | Giai đoạn | Thay đổi và kiểm chứng | Việc tiếp theo |
+| --- | --- | --- | --- |
+| 15/12/2026 | Lập kế hoạch | Tạo `DASHBOARD_PLAN.md` và hướng dẫn cập nhật trong `AGENTS.md`. Chưa sửa mã ứng dụng hoặc chạy benchmark. | Bắt đầu giai đoạn 1 bằng cách rà soát luồng CLI và định dạng dữ liệu. |
+| 15/12/2026 | 1.1 | Đối chiếu hai script k6 và ghi luồng vào `dashboard/docs/experiment-flow.md`. Hai mẫu k6 giả lập qua summarize-run và compare-results đạt kỳ vọng. Chưa kiểm tra cluster thật. Script hiện ghi vào context đang chọn trước khi kiểm tra môi trường. | 1.2 sau khi người dùng xác nhận. |
+| 15/12/2026 | 1.2–1.4 | `tools/experiment.py` dùng chung với `run-experiment.ps1`. Cập nhật collector, so sánh, tài liệu và `tools/test_experiment.py`. Đạt 9/9 test ngoại tuyến và 3/3 test dự báo. PowerShell dừng trước khi gọi kubectl khi thiếu k6. Chưa chạy tải thật vì thiếu k6 và context kind-autoscale-demo. | Chờ xác nhận 2.1. Kiểm tra tích hợp khi có cluster. |

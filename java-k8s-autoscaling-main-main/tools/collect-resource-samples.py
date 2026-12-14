@@ -1,6 +1,8 @@
 import argparse
 import csv
 import json
+import math
+import sys
 import time
 from datetime import datetime
 from pathlib import Path
@@ -20,6 +22,10 @@ QUERIES = {
         'pod=~"autoscale-demo-.*",container="autoscale-demo"}) / 1073741824'
     ),
 }
+
+
+class MissingSamples(Exception):
+    pass
 
 
 def parse_time(value):
@@ -53,7 +59,7 @@ def query_range(base_url, query, start, end, step, timeout, retries):
         raise RuntimeError(f"Prometheus query failed: {payload}")
     result = payload.get("data", {}).get("result", [])
     if not result:
-        raise RuntimeError(f"Prometheus query returned no series: {query}")
+        raise MissingSamples(f"Prometheus query returned no series: {query}")
     return {
         int(float(timestamp)): float(value)
         for timestamp, value in result[0].get("values", [])
@@ -99,10 +105,15 @@ def main():
         & set(series["memory_gib"])
     )
     if len(common_timestamps) < 2:
-        raise RuntimeError(
+        raise MissingSamples(
             "Fewer than two aligned samples were collected; increase test duration "
             "or reduce the sampling step."
         )
+
+    for timestamp in common_timestamps:
+        if any(not math.isfinite(values[timestamp]) or values[timestamp] < 0
+               for values in series.values()):
+            raise MissingSamples(f"Invalid resource sample at {timestamp}")
 
     with Path(args.output).open("w", newline="", encoding="utf-8") as target:
         writer = csv.DictWriter(
@@ -125,4 +136,8 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except MissingSamples as exc:
+        print(exc, file=sys.stderr)
+        sys.exit(3)
