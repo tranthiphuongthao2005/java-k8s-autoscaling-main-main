@@ -5,9 +5,9 @@
 | Mục | Nội dung |
 | --- | --- |
 | Cập nhật gần nhất | 15/12/2026 |
-| Tiến độ | 14/32 đầu việc, 3/8 giai đoạn đã nghiệm thu |
-| Đang làm | Dừng sau 4.1–4.2. [Chính sách](http://127.0.0.1:5173/#policies) · [Thiết kế tải](http://127.0.0.1:5173/#experiment) |
-| Bước tiếp theo | Chờ xác nhận 4.3. Tích hợp bản nháp với runner, xác thực lại phía backend, chạy và theo dõi lượt thử nghiệm |
+| Tiến độ | 16/32 đầu việc, 4/8 giai đoạn đã triển khai |
+| Đang làm | Dừng sau Phase 4. [Thiết kế tải](http://127.0.0.1:5173/#experiment) · [Kết quả kiểm thử](dashboard/docs/phase4-verification.md) |
+| Bước tiếp theo | Chờ xác nhận trước 5.1. Chưa chạy kiểm thử xuyên suốt từ trình duyệt thật tới cluster |
 | Cần kiểm tra trước khi chạy thật | Docker, kind, kubectl, Helm, Bash trên Windows, Python, Node.js, k6 và khả năng truy cập Prometheus |
 
 ## Mục tiêu
@@ -68,8 +68,8 @@ Dự kiến đặt mã mới trong `dashboard/frontend/` và `dashboard/backend/
 
 - [x] Làm trang Policies cho CPU HPA, RPS HPA và Forecast. Cho chỉnh giới hạn Pod, ngưỡng, cửa sổ ổn định, số mẫu và thời gian dự báo.
 - [x] Làm trang Experiment cho Burst, Periodic, Ramp và Custom. Kiểm tra giới hạn RPS, thời lượng, CPU work và ngưỡng SLO trước khi chạy.
-- [ ] Hỗ trợ bắt đầu, dừng, theo dõi giai đoạn tải, logs, biểu đồ và lưu cấu hình thực tế của từng lượt.
-- [ ] Ngăn đổi chính sách giữa lượt. Khi dừng, kết thúc đúng tiến trình tải và giải phóng khóa sau khi dọn dẹp.
+- [x] Hỗ trợ bắt đầu, dừng, theo dõi giai đoạn tải, logs, biểu đồ và lưu cấu hình thực tế của từng lượt.
+- [x] Ngăn đổi chính sách giữa lượt. Khi dừng, kết thúc đúng tiến trình tải và giải phóng khóa sau khi dọn dẹp.
 
 **Nghiệm thu** — Chạy được từng chính sách từ giao diện, xác nhận chỉ một chính sách hoạt động. Refresh trang vẫn xem tiếp lượt đang chạy.
 
@@ -135,3 +135,4 @@ Phân biệt replica mong muốn dùng tính chi phí với Pod Ready dùng đá
 | 15/12/2026 | 3.3–3.4 | Thêm live.py, Live.tsx, mẫu NDJSON từ tools/experiment.py, xử lý dữ liệu thiếu/cũ và kết nối lại. Đạt 22 test backend, 9 runner, 4 frontend và build. Uvicorn trả hai snapshot cách nhau 5 giây, trạng thái cluster unavailable. Đối chiếu bằng dữ liệu mô phỏng, chưa chạy k6 thật hoặc kiểm tra trực quan. | Chờ xác nhận trước khi kiểm tra cụm thật. |
 | 15/12/2026 | Nghiệm thu 3 | Khôi phục mạng kind, khởi động node cũ, thêm k6 portable v2.4.0, sửa lỗi HPA trùng tên Deployment. CPU Burst 559 request đạt SLO. SSE khớp Prometheus ở 13/13 mốc riêng biệt. Một lần đọc kubectl lệch khi HPA tăng Pod. Đạt 23 test backend, 10 runner và 3 dự báo. Xem dashboard/docs/phase3-verification.md. | Dừng trước Phase 4. |
 | 15/12/2026 | 4.1–4.2 | Thêm Setup.tsx, config.ts, setup.css và điều hướng. Tự lưu bản nháp theo chế độ, xem trước tải, kiểm tra giới hạn và xuất JSON. Build đạt, 9/9 test frontend đạt, Vite trả 200 cho các module và API báo CPU HPA active. Chưa kiểm tra trực quan do lỗi khởi tạo trình duyệt. Không chạy tải hay ghi vào cụm. | Dừng trước 4.3. |
+| 15/12/2026 | 4.3–4.4 | Tích hợp experiments.py, RunPanel.tsx, Tasks, runner, k6 và Forecast. 27 test backend, 10 runner, 4 Forecast, 11 frontend và build đạt. Trên cụm thật đã chạy ba chính sách qua API, hủy sớm thêm một lượt CPU, kiểm tra khóa và kết nối lại. Giao diện kiểm thử bằng jsdom với API mô phỏng do trình duyệt tích hợp lỗi khởi tạo. Đã đối chiếu dữ liệu và lưu biên bản. | Giữ HPA CPU, 1/1 Pod Ready. Dừng trước 5.1. |

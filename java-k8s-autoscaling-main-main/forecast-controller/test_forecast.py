@@ -1,9 +1,14 @@
 import unittest
+from unittest.mock import patch
 
 from forecast import forecast_rate
 
 
 class ForecastRateTest(unittest.TestCase):
+    @patch.dict("os.environ", {"FORECAST_SAMPLES": "2"})
+    def test_configured_window(self):
+        self.assertEqual(forecast_rate([(0, 40), (10, 2), (20, 4)], 10), (4, 6))
+
     def test_projects_rising_rate_into_horizon(self):
         current, predicted = forecast_rate(
             [(0, 2), (10, 4), (20, 6)],

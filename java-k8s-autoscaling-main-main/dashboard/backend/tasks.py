@@ -3,7 +3,7 @@ import asyncio
 import json
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor
-from threading import Lock
+from threading import Event, Lock
 from uuid import uuid4
 
 from fastapi import APIRouter, HTTPException, Request
@@ -11,7 +11,7 @@ from fastapi.responses import StreamingResponse
 from kubernetes.config.config_exception import ConfigException
 
 from tools.experiment import now
-from . import operations
+from . import operations, experiments
 
 
 class Tasks:
@@ -20,7 +20,7 @@ class Tasks:
         self.lock = Lock()
         self.jobs = {}
 
-    def submit(self, action):
+    def submit(self, action, plan=None):
         with self.lock:
             if any(j["status"] == "running" for j in self.jobs.values()):
                 raise HTTPException(409, "Another operation is running")
@@ -28,15 +28,17 @@ class Tasks:
                 del self.jobs[next(iter(self.jobs))]
             job = dict(id=uuid4().hex, action=action, status="running", step="Starting",
                        started_at=now(), ended_at=None, error=None, sequence=0, logs=deque(maxlen=500))
+            if plan:
+                job.update(plan=plan.model_dump(exclude_none=True), stop=Event(), stopping=False, load_started_at=None)
             self.jobs[job["id"]] = job
-            self.pool.submit(self.run, job)
+            self.pool.submit(self.run, job, plan)
             return self.public(job)
 
     @staticmethod
     def public(job):
-        return {k: v for k, v in job.items() if k != "logs"}
+        return {k: v for k, v in job.items() if k not in ("logs", "stop")}
 
-    def run(self, job):
+    def run(self, job, plan=None):
         def append(message, is_step=False):
             with self.lock:
                 if is_step:
@@ -44,20 +46,49 @@ class Tasks:
                 job["sequence"] += 1
                 job["logs"].append({"id": job["sequence"], "at": now(), "message": message})
 
+        def progress(step, started):
+            with self.lock:
+                if step == "collecting" and job["stop"].is_set():
+                    raise experiments.Cancelled()
+                job.update(step=step, load_started_at=started)
+            append(step)
+
         error = None
+        status = "succeeded"
         try:
-            operations.execute(job["action"], append, lambda msg: append(msg, True))
+            if plan:
+                record = experiments.execute(plan, job["id"], job["stop"], progress, append)
+                status, error = record["status"], record["error"]
+                with self.lock:
+                    job["artifacts"] = record["artifacts"]
+            else:
+                operations.execute(job["action"], append, lambda msg: append(msg, True))
         except (RuntimeError, ConfigException) as exc:
             error = str(exc)[:500]
         except Exception as exc:
             # Never forward raw API responses or credentials to the browser.
             error = f"{type(exc).__name__} during {job['step']}"
-        append(error or "Completed")
+        append(error or status)
         with self.lock:
-            job.update(status="failed" if error else "succeeded", error=error, ended_at=now())
+            job.update(status="failed" if error and status=="succeeded" else status, error=error, ended_at=now())
 
     def router(self):
         api = APIRouter(prefix="/api/tasks")
+
+        @api.post("/experiment", status_code=202)
+        def experiment(plan: experiments.Plan):
+            return self.submit("experiment", plan)
+
+        @api.post("/{task_id}/stop", status_code=202)
+        def stop(task_id: str):
+            with self.lock:
+                job = lookup(task_id)
+                if job["action"] != "experiment" or job["status"] != "running" or job["step"] not in (
+                        "Starting", "checking", "resetting", "activating", "running"):
+                    raise HTTPException(409, "This task is no longer cancellable")
+                job["stop"].set()
+                job["stopping"] = True
+                return self.public(job)
 
         @api.post("/{action}", status_code=202)
         async def start(action: str, request: Request):

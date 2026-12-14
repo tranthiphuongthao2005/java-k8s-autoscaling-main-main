@@ -97,6 +97,7 @@ def latest_run(directory, now):
                     "http://localhost:9090", "http://127.0.0.1:9090"):
                 cost = running_cost(start, end)
     return dict(status=status, start=start, end=end, policy=record["config"]["policy"],
+                id=record["run_id"], slo=(record["config"].get("plan") or {}).get("slo"),
                 profile=record["config"]["profile"], p95=p95, rate=rate, cost=cost)
 
 

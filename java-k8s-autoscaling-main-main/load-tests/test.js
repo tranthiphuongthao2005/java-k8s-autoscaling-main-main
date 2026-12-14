@@ -52,23 +52,26 @@ const scenarios = {
   },
 };
 
-if (!scenarios[profile]) {
+const config = __ENV.LAB_CONFIG ? JSON.parse(__ENV.LAB_CONFIG) : null;
+const slo = config?.slo || { latencyMs: 500, errorRate: 0.01, violationRate: 0.05 };
+const cpuMillis = config?.cpuMillis || 100;
+if (!config && !scenarios[profile]) {
   throw new Error(`Unknown LOAD_PROFILE: ${profile}`);
 }
 
 export const options = {
-  scenarios: { workload: scenarios[profile] },
+  scenarios: { workload: config?.scenario || scenarios[profile] },
   thresholds: {
-    http_req_failed: ['rate<0.01'],
-    http_req_duration: ['p(95)<500'],
-    slo_violations: ['rate<0.05'],
+    http_req_failed: ['rate<' + slo.errorRate],
+    http_req_duration: ['p(95)<' + slo.latencyMs],
+    slo_violations: ['rate<' + slo.violationRate],
   },
 };
 
 export default function () {
-  const response = http.get(`${baseUrl}/api/work?cpuMillis=100`);
+  const response = http.get(`${baseUrl}/api/work?cpuMillis=${cpuMillis}`);
   const success = check(response, {
     'work endpoint returned 200': (r) => r.status === 200,
   });
-  sloViolations.add(!success || response.timings.duration > 500);
+  sloViolations.add(!success || response.timings.duration > slo.latencyMs);
 }

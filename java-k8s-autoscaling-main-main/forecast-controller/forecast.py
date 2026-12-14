@@ -1,5 +1,8 @@
+import os
+
+
 def forecast_rate(history, horizon_seconds):
-    points = history[-6:]
+    points = history[-int(os.getenv("FORECAST_SAMPLES", "6")):]
     if not points:
         raise ValueError("Cannot forecast request rate from an empty series")
     current_rate = max(0.0, points[-1][1])

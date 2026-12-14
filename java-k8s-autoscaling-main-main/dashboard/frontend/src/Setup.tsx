@@ -1,4 +1,6 @@
-import {useState} from 'react'
+import {useEffect,useState} from 'react'
+import {Play} from 'lucide-react'
+import {RunPanel,useTrial} from './RunPanel'
 import {Area,AreaChart,CartesianGrid,ResponsiveContainer,Tooltip,XAxis,YAxis} from 'recharts'
 import {Cpu,AudioLines,BrainCircuit,Check,ArrowRight,RotateCcw,Download,Plus,Trash2,SlidersHorizontal,Save,TriangleAlert} from 'lucide-react'
 import {defaults,exportConfig,limits,policies,preview,profiles,restore,validate,workload,
@@ -163,6 +165,13 @@ export function Setup({experiment,demo,cluster}:{experiment:boolean;demo:boolean
     try{return restore(localStorage.getItem(key))}catch{return defaults}
   })
   const [message,notify]=useState('')
+  const trial=useTrial(demo)
+  const [confirm,ask]=useState(false)
+  const [selected,select]=useState('')
+  const active=trial.job?.status==='running'
+  useEffect(()=>{
+    if(active&&trial.job){select(trial.job.id);ask(false)}
+  },[active,trial.job?.id])
   const errors=validate(draft)
   const invalid=Object.keys(errors).length>0
   function change(next:Draft){
@@ -193,7 +202,20 @@ export function Setup({experiment,demo,cluster}:{experiment:boolean;demo:boolean
     setTimeout(()=>URL.revokeObjectURL(a.href),1000)
   }
   const props={draft,change,errors}
+  const canStart=!demo&&!invalid&&!active&&!trial.busy&&trial.status==='ready'&&cluster.status==='connected'
+  if(trial.job&&(active||(experiment&&selected===trial.job.id)))return <div className="setup">
+    {trial.error&&<div className="notice" role="alert">{trial.error}</div>}
+    {experiment?<RunPanel job={trial.job} stop={()=>trial.send()} busy={trial.busy}
+      offline={trial.status==='offline'} dismiss={()=>select('')}/>:
+      <div className="notice row wrap">Chính sách đang khóa trong lúc chạy thực nghiệm.
+        <a href="#experiment" className="ml-auto underline">Theo dõi lượt chạy</a></div>}
+  </div>
   return <div className="setup">
+    {!demo&&trial.status==='occupied'&&<div className="notice">Cụm đang thực hiện tác vụ quản lý.</div>}
+    {trial.error&&<div className="notice" role="alert">{trial.error}</div>}
+    {experiment&&trial.job&&<div className="row between wrap note">
+      <span>Lượt gần nhất · {policies[trial.job.plan.policy]} · {profiles[trial.job.plan.profile]}</span>
+      <button className="edit-link" onClick={()=>select(trial.job!.id)}>Xem lượt gần nhất</button></div>}
     <div className="row between wrap draft-note">
       <span>{demo?'Bản nháp mẫu':'Bản nháp cho lượt tiếp theo'} · Chưa áp dụng lên cluster</span>
       <button className="row" onClick={reset}><RotateCcw size={14}/>{experiment?'Đặt lại tải và SLO':'Đặt lại chính sách'}</button>
@@ -203,9 +225,20 @@ export function Setup({experiment,demo,cluster}:{experiment:boolean;demo:boolean
       {invalid?<div className="row" role="alert"><TriangleAlert size={16}/>Kiểm tra các ô báo lỗi trước khi lưu.</div>:
         <div className="row note" role="status"><Save size={16}/>{message||'Tự lưu khi thông số hợp lệ'}</div>}
       <div className="row wrap">
-        <button disabled={invalid} className={'btn '+(experiment?'primary':'')} onClick={download}><Download size={16}/>Tải cấu hình JSON</button>
+        <button disabled={invalid} className="btn" onClick={download}><Download size={16}/>Tải cấu hình JSON</button>
+        {experiment&&<button className="btn primary" disabled={!canStart} onClick={()=>ask(true)}><Play size={16}/>Bắt đầu thực nghiệm</button>}
         {!experiment&&<button disabled={invalid} className="btn primary" onClick={()=>{location.hash='experiment'}}>Thiết kế tải <ArrowRight size={16}/></button>}
       </div>
     </div>
+    {experiment&&demo&&<span className="note">Chuyển sang dữ liệu thật để chạy k6.</span>}
+    {trial.status==='offline'&&<div className="notice">Chưa kết nối được dịch vụ thực nghiệm.</div>}
+    {confirm&&canStart&&<div className="overlay"><section className="panel dialog" role="dialog" aria-modal="true">
+      <h2>Chạy {profiles[draft.profile]} với {policies[draft.policy]}?</h2>
+      <p>Cụm kind-autoscale-demo sẽ về 1 Pod, chuyển chính sách và tạo tải trong {preview(draft).duration} giây, tối đa {preview(draft).peak} RPS. Chính sách mới vẫn hoạt động khi lượt chạy hoàn tất.</p>
+      <div className="row justify-end">
+        <button className="btn" onClick={()=>ask(false)}>Quay lại</button>
+        <button className="btn primary" onClick={()=>{ask(false);trial.send(draft)}}>Xác nhận chạy</button>
+      </div>
+    </section></div>}
   </div>
 }

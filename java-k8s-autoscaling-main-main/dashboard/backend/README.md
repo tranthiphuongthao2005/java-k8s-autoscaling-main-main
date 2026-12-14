@@ -27,13 +27,15 @@ API chỉ truy cập cluster `kind-autoscale-demo` qua HTTPS loopback. Ứng d�
 
 ## Tác vụ quản lý
 
-Gửi POST không có body hoặc query từ giao diện local cổng 5173 với header `X-Lab-Action: confirm`. Trình duyệt tự gửi Origin. HTTP 202 xác nhận đã nhận yêu cầu. Xem trạng thái cuối theo ID để biết kết quả.
+Gửi POST từ giao diện local cổng 5173 với header `X-Lab-Action: confirm` và không có query. Chỉ endpoint experiment nhận body JSON. Trình duyệt tự gửi Origin. HTTP 202 xác nhận đã nhận yêu cầu. Xem trạng thái cuối theo ID để biết kết quả.
 
 | Endpoint | Thao tác |
 | --- | --- |
 | POST /api/tasks/setup | Tạo hoặc dùng lại cluster kind, cài monitoring, k6 Operator, build hai image, deploy ứng dụng, cài Adapter và bật CPU HPA nếu chưa có chính sách khác |
 | POST /api/tasks/deploy | Áp dụng Deployment, Service và NodePort với image autoscale-demo:latest đã có trong kind |
 | POST /api/tasks/rebuild | Build và nạp lại image ứng dụng, áp dụng manifest rồi restart và chờ rollout |
+| POST /api/tasks/experiment | Nhận JSON từ exportConfig, kiểm tra giới hạn và tạo lượt k6 local. Cần kubeconfig riêng của lab và k6. |
+| POST /api/tasks/{id}/stop | Hủy riêng lượt đang chuẩn bị hoặc đang phát tải. HTTP 202 cho biết yêu cầu đã được nhận. Chờ trạng thái cuối trước khi chạy tiếp. |
 | GET /api/tasks | Tối đa 20 tác vụ gần nhất |
 | GET /api/tasks/{id} | Bước hiện tại, trạng thái running/succeeded/failed, thời gian, lỗi và 500 dòng log gần nhất |
 | GET /api/tasks/{id}/logs | SSE với sự kiện log và done. Đóng EventSource khi nhận done. Hỗ trợ Last-Event-ID khi kết nối lại |
@@ -47,5 +49,5 @@ Backend và CLI ưu tiên kubeconfig riêng do kind xuất trong `dashboard/back
 Kiểm thử bằng máy chủ Kubernetes mô phỏng trên loopback và SQLite tạm.
 
 ```powershell
-.\dashboard\backend\.venv\Scripts\python.exe -m unittest dashboard.backend.test_api dashboard.backend.test_tasks dashboard.backend.test_live -v
+.\dashboard\backend\.venv\Scripts\python.exe -m unittest dashboard.backend.test_api dashboard.backend.test_tasks dashboard.backend.test_live dashboard.backend.test_experiments -v
 ```

@@ -1,4 +1,5 @@
 """Shared single-run orchestration for the PowerShell CLI and dashboard."""
+from __future__ import annotations
 import argparse
 import json
 import math
@@ -32,9 +33,11 @@ class Config:
     campaign: str = "comparison"
     prometheus_url: str = "http://localhost:9090"
     local: bool = False
+    plan: dict | None = None
 
     def __post_init__(self):
-        if self.policy not in POLICIES or self.profile not in PROFILES:
+        if self.policy not in POLICIES or (self.profile not in PROFILES and not (
+                self.local and self.plan and self.profile == "custom")):
             raise ValueError("Unsupported policy or load profile")
         if not re.fullmatch(r"[a-zA-Z0-9_-][a-zA-Z0-9._-]{0,79}", self.campaign) or self.campaign.endswith("."):
             raise ValueError("Invalid campaign name")
@@ -137,15 +140,18 @@ def preflight(config):
         kubectl("get", "--raw", "/apis/external.metrics.k8s.io/v1beta1")
 
 
-def wait_until(predicate, description, timeout=180):
+def wait_until(predicate, description, timeout=180, checkpoint=None):
     deadline = time.monotonic() + timeout
     while not predicate():
         if time.monotonic() >= deadline:
             raise TimeoutError(f"Timed out waiting for {description}")
-        time.sleep(5)
+        if checkpoint:
+            checkpoint(5)
+        else:
+            time.sleep(5)
 
 
-def reset(config):
+def reset(config, checkpoint=None):
     kubectl("delete", "hpa", APP, APP + "-rps", "--ignore-not-found")
     kubectl("delete", "deployment", SCALER, "--ignore-not-found", "--cascade=foreground")
     kubectl("scale", "deployment/" + APP, "--replicas=1")
@@ -156,7 +162,7 @@ def reset(config):
                 and any(c["type"] == "Ready" and c["status"] == "True"
                         for c in pods[0]["status"].get("conditions", [])))
 
-    wait_until(ready, "one Ready application pod")
+    wait_until(ready, "one Ready application pod", checkpoint=checkpoint)
     # Register the /api/work counter before waiting for rate() on a fresh deployment.
     if config.local:
         with urlopen("http://localhost:8080/api/work?cpuMillis=1", timeout=8) as response:
@@ -171,11 +177,11 @@ def reset(config):
         quiet = quiet + 1 if ready() and rate is not None and rate <= 0.1 else 0
         return quiet >= 3
 
-    wait_until(idle, "three consecutive low-RPS samples")
+    wait_until(idle, "three consecutive low-RPS samples", checkpoint=checkpoint)
 
 
-def activate(config):
-    kubectl("apply", "-f", f"k8s/{POLICIES[config.policy]}.yaml")
+def activate(config, manifest=None, checkpoint=None):
+    kubectl("apply", "-f", str(manifest or f"k8s/{POLICIES[config.policy]}.yaml"))
 
     def healthy():
         if config.policy == "forecast":
@@ -188,7 +194,7 @@ def activate(config):
             c["type"] == "ScalingActive" and c["status"] == "True"
             for c in status.get("conditions", []))
 
-    wait_until(healthy, "policy readiness and metrics")
+    wait_until(healthy, "policy readiness and metrics", checkpoint=checkpoint)
 
 
 def tool(name, *args):
@@ -224,15 +230,17 @@ def validate_summary(path):
         raise MissingData(f"Incomplete k6 summary: {exc}") from exc
 
 
-def local_run(config, record, files, stage):
+def local_run(config, record, files, stage, launch=None):
     record["load_started_at"] = now()
     stage("running")
     try:
-        code = subprocess.run([
+        command = [
             k6_executable(), "run", "--summary-export", files["summary"], "--no-usage-report",
             "--out", f"json={files['samples']}",
             "--env", f"LOAD_PROFILE={config.profile}", "--env", "BASE_URL=http://localhost:8080",
-            "load-tests/test.js"], cwd=ROOT, timeout=240).returncode
+            "--env", "LAB_CONFIG=" + (json.dumps(config.plan, separators=(",", ":")) if config.plan else ""),
+            "load-tests/test.js"]
+        code = launch(command) if launch else subprocess.run(command, cwd=ROOT, timeout=240).returncode
     finally:
         record["load_ended_at"] = now()
     record["k6_exit_code"] = code
@@ -249,10 +257,21 @@ def local_run(config, record, files, stage):
     tool("summarize-run.py", "--summary", files["summary"], "--resources", files["resources"],
          "--policy", config.policy, "--profile", config.profile, "--output", pending)
     report = json.loads(pending.read_text(encoding="utf-8"))
+    if config.plan:
+        slo = config.plan["slo"]
+        report["plan"] = config.plan
+        report["slo_met"] = {
+            "latency": report["latency_p95_ms"] < slo["latencyMs"],
+            "errors": report["http_error_rate"] < slo["errorRate"],
+            "violations": report["slo_violation_rate"] < slo["violationRate"],
+        }
     status = "passed" if code == 0 and all(report["slo_met"].values()) else "slo_failed"
     report.update(run_id=record["run_id"], status=status)
     save(files["results"], report)
     pending.unlink()
+    if config.plan:
+        # Dashboard runs have independent thresholds; don't mix them into CLI medians.
+        return status
     directory = files["results"].parent
     try:
         tool("compare-results.py", "--results-directory", directory,

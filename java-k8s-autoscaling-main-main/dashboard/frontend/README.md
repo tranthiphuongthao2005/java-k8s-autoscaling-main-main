@@ -21,7 +21,15 @@ Thông số hợp lệ tự lưu trong localStorage theo từng chế độ th�
 
 Các giới hạn của trình soạn thảo là lựa chọn cho cụm lab. Pod từ 1–10, CPU mục tiêu 1–100%, mục tiêu RPS/Pod từ 0,1–100, ổn định 0–3600 giây. Forecast có 2–13 mẫu cách nhau 10 giây trong cửa sổ 120 giây và dự báo trước 1–120 giây. Tải ban đầu 1–100 RPS, đỉnh cao hơn tải nền và tối đa 100 RPS. Custom có 1–12 đoạn với tải cuối 0–100 RPS. Tổng thời lượng 20–180 giây, CPU work 1–2000 ms, P95 1–60000 ms, hai tỷ lệ 0,01–100%.
 
-Ở bước 4.1–4.2, lưu bản nháp và xuất JSON chỉ tác động trình duyệt. Chưa có thao tác áp dụng lên Kubernetes hay chạy k6 từ hai trang này.
+## Chạy và dừng
+
+Chọn dữ liệu thật và kiểm tra cụm đã kết nối. Trong **Thiết kế tải**, nhấn **Bắt đầu thực nghiệm** rồi kiểm tra chính sách, thời lượng, đỉnh tải và xác nhận. Bản nháp chỉ được áp dụng lên cụm khi xác nhận. Các nút chạy bị khóa trong chế độ mẫu.
+
+Backend đưa dịch vụ về 1 Pod, chờ tải ổn định, kích hoạt chính sách đã chọn và kiểm tra chỉ có một bộ điều khiển trước khi gọi k6. Tổng thời lượng tải không bao gồm thời gian chuẩn bị và tổng hợp. Có thể mở nhật ký, theo dõi giai đoạn tải và xem biểu đồ 15 phút. Tải lại trang hoặc mở lại Thiết kế tải để kết nối với lượt đang chạy trong cùng phiên backend.
+
+**Dừng thực nghiệm** cần xác nhận. Backend ngừng tiến trình k6 của lượt đó, khôi phục chính sách và số replica trước lượt, rồi mới mở khóa. Trong lúc tổng hợp kết quả không thể yêu cầu dừng nữa. Khi kết thúc bình thường, kể cả trượt SLO, chính sách thử nghiệm vẫn hoạt động. Hãy đợi thông báo cuối trước khi chuyển sang lượt khác.
+
+Chọn **Về cấu hình** để chuẩn bị lượt tiếp. Xem cấu hình thực tế và tệp kết quả trong `results/dashboard/` theo ID lượt. Xem [biên bản kiểm thử Phase 4](../docs/phase4-verification.md).
 
 API GET /api/metrics/{minutes} hỗ trợ 15, 30 hoặc 60 phút. Biểu đồ gồm 61 mốc từ Prometheus local. CPU tính theo core trung bình trong một phút, RAM theo GiB, RPS trung bình 30 giây. Số Pod hiện tại lấy từ Kubernetes, đường Pod Ready lấy từ Prometheus. Dấu gạch ngang biểu thị dữ liệu thiếu.
 

@@ -3,6 +3,7 @@ import {Timer,ShieldCheck,Coins} from 'lucide-react'
 import {api,num,type Cluster,type Point} from './data'
 
 type Run = {
+  id?:string; slo?:{latencyMs:number;errorRate:number;violationRate:number}|null
   status:string; profile:string; policy:string; start:number; end:number
   p95:number|null; rate:number|null; cost:number|null
 }
@@ -74,8 +75,8 @@ export function Quality({run,demo}:{run?:Run|null;demo:boolean}){
         <span className={'badge '+(data.status==='passed'?'good':pending?'':'warn')}>{states[data.status]??data.status}</span></div>}
     </div>
     <div className="quality-grid">
-      <div><div className="row"><Timer size={17}/>Độ trễ P95</div><strong>{num(data?.p95,2)} <small>ms</small></strong><div className="note">k6 · Mục tiêu &lt; 500 ms</div></div>
-      <div><div className="row"><ShieldCheck size={17}/>Vi phạm SLO</div><strong>{num(data?.rate==null?null:data.rate*100,3)} <small>%</small></strong><div className="note">k6 · Mục tiêu &lt; 5%</div></div>
+      <div><div className="row"><Timer size={17}/>Độ trễ P95</div><strong>{num(data?.p95,2)} <small>ms</small></strong><div className="note">k6 · Mục tiêu &lt; {data?.slo?.latencyMs??500} ms</div></div>
+      <div><div className="row"><ShieldCheck size={17}/>Vi phạm SLO</div><strong>{num(data?.rate==null?null:data.rate*100,3)} <small>%</small></strong><div className="note">k6 · Mục tiêu &lt; {((data?.slo?.violationRate??0.05)*100).toLocaleString('vi-VN')}%</div></div>
       <div title="0,009 USD cho mỗi giờ replica mong muốn"><div className="row"><Coins size={17}/>Chi phí tích lũy</div><strong>{num(data?.cost,6)} <small>USD</small></strong><div className="note">Prometheus · 0,009 USD/replica-giờ</div></div>
     </div>
     <div className="note quality-source">{data?
