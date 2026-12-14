@@ -72,6 +72,8 @@ logs/
 __pycache__/
 dashboard/backend/.venv/
 dashboard/backend/data/
+dashboard/frontend/node_modules/
+dashboard/frontend/dist/
 application-local.properties
 application-local.yml
 

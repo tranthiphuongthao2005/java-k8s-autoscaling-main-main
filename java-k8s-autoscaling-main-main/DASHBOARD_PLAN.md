@@ -5,9 +5,9 @@
 | Mục | Nội dung |
 | --- | --- |
 | Cập nhật gần nhất | 15/12/2026 |
-| Tiến độ | 2/8 giai đoạn hoàn thành, 8/32 đầu việc |
-| Đang làm | Đã xong 2.4, dừng trước Phase 3. [Hướng dẫn API](dashboard/backend/README.md) |
-| Bước tiếp theo | 3.1 — Giao diện Overview và Cluster. Cần kiểm chứng rollout thật khi control plane hoạt động |
+| Tiến độ | 2/8 giai đoạn hoàn thành, 10/32 đầu việc |
+| Đang làm | Dừng sau 3.1–3.2 để xem [Tổng quan mẫu](http://127.0.0.1:5173/?demo=1) và [Quản lý cụm mẫu](http://127.0.0.1:5173/?demo=1#cluster) |
+| Bước tiếp theo | 3.3 sau khi người dùng xem giao diện. Cần đối chiếu metrics khi cluster hoạt động |
 | Cần kiểm tra trước khi chạy thật | Docker, kind, kubectl, Helm, Bash trên Windows, Python, Node.js, k6 và khả năng truy cập Prometheus |
 
 ## Mục tiêu
@@ -57,8 +57,8 @@ Dự kiến đặt mã mới trong `dashboard/frontend/` và `dashboard/backend/
 
 ### 3. Tổng quan và quản lý cluster
 
-- [ ] Làm giao diện điều hướng, trang Overview và Cluster, danh sách Pod, nút kiểm tra, thiết lập, triển khai và liên kết Grafana/Prometheus.
-- [ ] Hiển thị replica mong muốn, hiện tại, Ready, CPU, RAM, RPS và chính sách đang chạy.
+- [x] Làm giao diện điều hướng, trang Overview và Cluster, danh sách Pod, nút kiểm tra, thiết lập, triển khai và liên kết Grafana/Prometheus.
+- [x] Hiển thị replica mong muốn, hiện tại, Ready, CPU, RAM, RPS và chính sách đang chạy.
 - [ ] Hiển thị P95, vi phạm SLO và chi phí tích lũy khi có nguồn dữ liệu phù hợp. Ghi rõ cửa sổ đo, nguồn, đơn vị và thời điểm cập nhật.
 - [ ] Truyền cập nhật qua SSE, xử lý kết nối lại, dữ liệu cũ và trạng thái trống.
 
@@ -131,3 +131,4 @@ Phân biệt replica mong muốn dùng tính chi phí với Pod Ready dùng đá
 | 15/12/2026 | 1.2–1.4 | `tools/experiment.py` dùng chung với `run-experiment.ps1`. Cập nhật collector, so sánh, tài liệu và `tools/test_experiment.py`. Đạt 9/9 test ngoại tuyến và 3/3 test dự báo. PowerShell dừng trước khi gọi kubectl khi thiếu k6. Chưa chạy tải thật vì thiếu k6 và context kind-autoscale-demo. | Chờ xác nhận 2.1. Kiểm tra tích hợp khi có cluster. |
 | 15/12/2026 | 2.1–2.3 | Thêm API chỉ đọc trong `dashboard/backend/`, SQLite lưu lần kiểm tra cuối, cập nhật `.gitignore`. Đạt 6/6 test với Kubernetes mô phỏng, pip check và 4 GET qua Uvicorn thật. Thiếu context lab và k6, Docker Engine chưa truy cập được, cổng 8080/3000/9090 hết thời gian chờ. Chưa xác minh cluster thật. | Dừng trước 2.4 theo yêu cầu. |
 | 15/12/2026 | 2.4 | Thêm operations.py, tasks.py, test_tasks.py, NodePort, kubeconfig riêng cho CLI/API và SSE. Đạt 14 test backend, 9 runner và 3 dự báo. Uvicorn thật nhận 3 POST và trả SSE với thao tác triển khai mô phỏng. Docker 29.9.2 có cluster autoscale-demo nhưng control plane đang dừng. Không đổi context, không triển khai thật. Log tác vụ giữ trong RAM. | Dừng trước 3.1. Kiểm tra tích hợp với cluster hoạt động sau. |
+| 15/12/2026 | 3.1–3.2 | Thêm dashboard/frontend và API metrics. Build đạt, 3 test render React và 16 test backend đạt. Vite trả HTTP 200, SQLite sẵn sàng. Tách dữ liệu mẫu, khóa các nút triển khai khi dùng mẫu. Chưa kiểm tra trực quan do lỗi công cụ trình duyệt và người dùng từ chối chụp ảnh headless. Chưa có cluster chạy để đối chiếu. | Chờ nhận xét trước 3.3. |

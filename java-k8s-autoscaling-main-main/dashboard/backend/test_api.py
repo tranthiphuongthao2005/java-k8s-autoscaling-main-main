@@ -46,6 +46,27 @@ class ApiTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result.json(), {"tools": {"k6": "missing"}})
         self.assertEqual((await self.http.get("/api/environment/last")).json(), result.json())
 
+    async def test_fixed_metric_windows_and_missing_data(self):
+        with patch("dashboard.backend.metrics.fetch", return_value={}) as fetch:
+            self.assertEqual((await self.http.get("/api/metrics/120")).status_code, 400)
+            fetch.assert_not_called()
+            for minutes in (15, 30, 60):
+                points = (await self.http.get(f"/api/metrics/{minutes}")).json()["points"]
+                self.assertEqual(len(points), 61)
+                self.assertEqual(points[-1]["time"] - points[0]["time"], minutes * 60)
+                self.assertIsNone(points[-1]["rps"])
+                self.assertIsNone(points[-1]["pods"])
+
+    async def test_metrics_preserve_zero(self):
+        payload = {"status": "success", "data": {"result": [
+            {"values": [[1787999970, "NaN"], [1788000000, "0"]]}]}}
+        response = httpx.Response(200, request=httpx.Request("GET", "http://localhost"), json=payload)
+        with patch("dashboard.backend.metrics.time.time", return_value=1788000000), \
+                patch("dashboard.backend.metrics.httpx.get", return_value=response):
+            points = (await self.http.get("/api/metrics/30")).json()["points"]
+        self.assertIsNone(points[-2]["cpu"])
+        self.assertEqual(points[-1]["cpu"], 0)
+
     async def test_no_fallback(self):
         wrong = {"name": cluster.CONTEXT, "context": {"cluster": "other"}}
         with patch.object(cluster, "KubeConfigLoader") as load:

@@ -13,6 +13,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from .cluster import snapshot
 from .environment import inspect_environment
 from .tasks import Tasks
+from .metrics import history
 
 DB = Path(__file__).parent / "data" / "lab.sqlite3"
 ORIGINS = ("http://localhost:5173", "http://127.0.0.1:5173",
@@ -65,6 +66,12 @@ def create_app(database=DB):
     @api.get("/api/cluster")
     def cluster():
         return snapshot()
+
+    @api.get("/api/metrics/{minutes}")
+    def metrics(minutes: int):
+        if minutes not in (15, 30, 60):
+            return JSONResponse({"detail": "Unsupported time range"}, 400)
+        return history(minutes)
 
     @api.get("/api/environment")
     def environment():
