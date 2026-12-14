@@ -28,6 +28,7 @@ class RunnerTest(unittest.TestCase):
         self.pod_checks = 0
         for mock in (
             patch.object(exp, "ROOT", self.root),
+            patch.object(exp, "LAB_CONFIG", self.root / "kind.yaml"),
             patch.object(exp.shutil, "which", return_value="k6"),
             patch.object(exp.time, "sleep"),
             patch.object(exp, "read_json", return_value={"status": "UP"}),

@@ -1,0 +1,5 @@
+dashboard/
+results/
+.git/
+target/
+**/__pycache__/

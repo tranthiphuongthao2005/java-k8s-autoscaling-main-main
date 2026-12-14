@@ -18,6 +18,7 @@ class ApiTest(unittest.IsolatedAsyncioTestCase):
         temp = tempfile.TemporaryDirectory(dir=Path(__file__).parent)
         self.addCleanup(temp.cleanup)
         self.kubeconfig = Path(temp.name) / "config"
+        self.enterContext(patch.object(cluster, "LAB_CONFIG", self.kubeconfig))
         self.enterContext(patch.dict(os.environ, {"KUBECONFIG": str(self.kubeconfig)}))
         self.app = main.create_app(Path(temp.name) / "lab.sqlite3")
         await self.enterAsyncContext(self.app.router.lifespan_context(self.app))

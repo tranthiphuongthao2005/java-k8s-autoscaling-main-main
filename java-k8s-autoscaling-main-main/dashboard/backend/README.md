@@ -22,10 +22,29 @@ Khởi động API bằng lệnh sau. Dùng Ctrl+C để dừng.
 
 HTTP 200 cho biết API đã trả báo cáo. Đọc `status` và `reason` của từng thành phần để xác định tính sẵn sàng. Khi thiếu context, các kiểm tra cần Kubernetes được bỏ qua. Khi Prometheus phản hồi nhưng thiếu chuỗi replica, trạng thái là `missing_data`.
 
-API chỉ truy cập cluster `kind-autoscale-demo` qua HTTPS loopback, namespace `default`. Dùng kubeconfig local đáng tin cậy. Không nhận context, lệnh hoặc URL từ trình duyệt. Giao diện được phép dùng localhost hoặc 127.0.0.1 trên cổng 5173. Chưa có API ghi vào cluster.
+API chỉ truy cập cluster `kind-autoscale-demo` qua HTTPS loopback. Ứng dụng dùng namespace `default`. Setup cài thêm Metrics Server trong `kube-system`, k6 Operator và tài nguyên cấp cluster.
+
+## Tác vụ quản lý
+
+Gửi POST không có body hoặc query từ giao diện local cổng 5173 với header `X-Lab-Action: confirm`. Trình duyệt tự gửi Origin. HTTP 202 xác nhận đã nhận yêu cầu. Xem trạng thái cuối theo ID để biết kết quả.
+
+| Endpoint | Thao tác |
+| --- | --- |
+| POST /api/tasks/setup | Tạo hoặc dùng lại cluster kind, cài monitoring, k6 Operator, build hai image, deploy ứng dụng, cài Adapter và bật CPU HPA nếu chưa có chính sách khác |
+| POST /api/tasks/deploy | Áp dụng Deployment, Service và NodePort với image autoscale-demo:latest đã có trong kind |
+| POST /api/tasks/rebuild | Build và nạp lại image ứng dụng, áp dụng manifest rồi restart và chờ rollout |
+| GET /api/tasks | Tối đa 20 tác vụ gần nhất |
+| GET /api/tasks/{id} | Bước hiện tại, trạng thái running/succeeded/failed, thời gian, lỗi và 500 dòng log gần nhất |
+| GET /api/tasks/{id}/logs | SSE với sự kiện log và done. Đóng EventSource khi nhận done. Hỗ trợ Last-Event-ID khi kết nối lại |
+
+Chạy một tiến trình backend. Tác vụ tiếp tục khi đóng trình duyệt. Trạng thái và log tác vụ nằm trong RAM tới khi backend dừng. API trả 409 khi đang chạy thao tác quản lý khác. Nếu CLI giữ khóa thực nghiệm hoặc có TestRun đang chạy, tác vụ báo failed trước khi triển khai.
+
+Setup cần Docker, kind, kubectl, Helm và Internet. k6 CLI trên host vẫn cần cài riêng. Nếu control plane đã dừng, khởi động lại node hiện có trước khi thử lại. Backend không tự xóa cluster. Kiểm tra log nếu cài đặt dở dang.
+
+Backend và CLI ưu tiên kubeconfig riêng do kind xuất trong `dashboard/backend/data/kind.yaml`. Không chia sẻ file vì có thông tin xác thực. Thư mục data được loại khỏi Git và Docker build context. Context mặc định của máy được giữ nguyên.
 
 Kiểm thử bằng máy chủ Kubernetes mô phỏng trên loopback và SQLite tạm.
 
 ```powershell
-.\dashboard\backend\.venv\Scripts\python.exe -m unittest dashboard.backend.test_api -v
+.\dashboard\backend\.venv\Scripts\python.exe -m unittest dashboard.backend.test_api dashboard.backend.test_tasks -v
 ```

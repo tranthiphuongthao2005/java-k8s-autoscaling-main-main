@@ -16,6 +16,7 @@ from urllib.request import urlopen
 from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parents[1]
+LAB_CONFIG = ROOT / "dashboard" / "backend" / "data" / "kind.yaml"
 CONTEXT = "kind-autoscale-demo"
 APP = "autoscale-demo"
 SCALER = "autoscale-forecast-scaler"
@@ -75,6 +76,8 @@ def exclusive(directory):
 def kubectl(*args):
     command = ["kubectl", "--context", CONTEXT, "--namespace", "default",
                "--request-timeout=15s", *args]
+    if LAB_CONFIG.is_file():
+        command[1:1] = ["--kubeconfig", str(LAB_CONFIG)]
     result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True,
                             encoding="utf-8", errors="replace", timeout=40)
     if result.returncode:

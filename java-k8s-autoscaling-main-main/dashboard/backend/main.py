@@ -1,4 +1,4 @@
-"""Local read-only API for Autoscaling Lab."""
+"""Local API for Autoscaling Lab."""
 import json
 import sqlite3
 from contextlib import asynccontextmanager, closing
@@ -12,6 +12,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .cluster import snapshot
 from .environment import inspect_environment
+from .tasks import Tasks
 
 DB = Path(__file__).parent / "data" / "lab.sqlite3"
 ORIGINS = ("http://localhost:5173", "http://127.0.0.1:5173",
@@ -19,16 +20,22 @@ ORIGINS = ("http://localhost:5173", "http://127.0.0.1:5173",
 
 
 def create_app(database=DB):
+    tasks = Tasks()
     @asynccontextmanager
     async def lifespan(app):
         database.parent.mkdir(parents=True, exist_ok=True)
         with closing(sqlite3.connect(database)) as db, db:
             db.execute("""CREATE TABLE IF NOT EXISTS environment (
                 id INTEGER PRIMARY KEY CHECK(id=1), report TEXT NOT NULL)""")
-        yield
+        try:
+            yield
+        finally:
+            tasks.pool.shutdown(wait=True)
 
     api = FastAPI(title="Autoscaling Lab", lifespan=lifespan, docs_url=None, redoc_url=None)
-    api.add_middleware(CORSMiddleware, allow_origins=ORIGINS, allow_methods=["GET"])
+    api.include_router(tasks.router())
+    api.add_middleware(CORSMiddleware, allow_origins=ORIGINS, allow_methods=["GET", "POST"],
+                       allow_headers=["X-Lab-Action", "Last-Event-ID"])
     api.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
 
     @api.middleware("http")
@@ -38,8 +45,11 @@ def create_app(database=DB):
         origin = request.headers.get("origin")
         if origin is not None and origin not in ORIGINS:
             return JSONResponse({"detail": "Origin not allowed"}, 403)
-        if request.method not in ("GET", "OPTIONS"):
-            return JSONResponse({"detail": "Read-only API"}, 405)
+        if request.method == "POST" and request.url.path.startswith("/api/tasks/"):
+            if origin not in ORIGINS or request.headers.get("x-lab-action") != "confirm":
+                return JSONResponse({"detail": "Local origin and action header required"}, 403)
+        elif request.method not in ("GET", "OPTIONS"):
+            return JSONResponse({"detail": "Method not allowed"}, 405)
         if request.query_params:
             return JSONResponse({"detail": "No parameters accepted"}, 400)
         response = await call_next(request)

@@ -8,7 +8,7 @@ from kubernetes.config.kube_config import KubeConfigLoader, KubeConfigMerger
 from urllib3.exceptions import HTTPError
 from yaml import YAMLError
 
-from tools.experiment import APP, CONTEXT, SCALER
+from tools.experiment import APP, CONTEXT, SCALER, LAB_CONFIG
 
 NAMESPACE = "default"
 TIMEOUT = (2, 4)
@@ -18,9 +18,11 @@ def target():
     return {"context": CONTEXT, "namespace": NAMESPACE}
 
 
-def connect():
+def connect(path=None):
     # Resolve the named context even when current-context is unset or stale.
-    merged = KubeConfigMerger(os.getenv("KUBECONFIG") or os.path.expanduser("~/.kube/config")).config
+    if path is None and LAB_CONFIG.is_file():
+        path = LAB_CONFIG
+    merged = KubeConfigMerger(str(path) if path else os.getenv("KUBECONFIG") or os.path.expanduser("~/.kube/config")).config
     if merged is None or not merged.safe_get("contexts"):
         raise ConfigException("missing_context")
     selected = merged["contexts"].get_with_name(CONTEXT, safe=True)
