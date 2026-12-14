@@ -7,13 +7,14 @@ from pathlib import Path
 import uvicorn
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .cluster import snapshot
 from .environment import inspect_environment
 from .tasks import Tasks
 from .metrics import history
+from .live import events
 
 DB = Path(__file__).parent / "data" / "lab.sqlite3"
 ORIGINS = ("http://localhost:5173", "http://127.0.0.1:5173",
@@ -80,6 +81,13 @@ def create_app(database=DB):
             db.execute("INSERT OR REPLACE INTO environment(id, report) VALUES(1, ?)",
                        (json.dumps(report),))
         return report
+
+    @api.get("/api/live/{minutes}")
+    async def live(minutes: int):
+        if minutes not in (15, 30, 60):
+            return JSONResponse({"detail": "Unsupported time range"}, 400)
+        return StreamingResponse(events(minutes), media_type="text/event-stream",
+                                 headers={"X-Accel-Buffering": "no"})
 
     @api.get("/api/environment/last")
     def last():

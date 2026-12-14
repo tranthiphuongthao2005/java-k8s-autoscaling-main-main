@@ -46,7 +46,8 @@ export function Logs({job,close}:{job:Job;close:()=>void}){
     const stream=new EventSource(api+'/tasks/'+job.id+'/logs')
     stream.addEventListener('log', e=>set(old=>[...old.slice(-499),JSON.parse(e.data).message]))
     stream.addEventListener('done', e=>{finish(JSON.parse(e.data).status);stream.close()})
-    stream.onerror=()=>{finish('Mất kết nối nhật ký');stream.close()}
+    stream.onopen=()=>finish('running')
+    stream.onerror=()=>finish(stream.readyState===EventSource.CLOSED?'Mất kết nối nhật ký':'Đang kết nối lại')
     return ()=>stream.close()
   },[job.id])
   return <div className="overlay"><div role="dialog" aria-modal="true" className="panel dialog wide">

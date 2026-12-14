@@ -89,6 +89,12 @@ class ApiTest(unittest.IsolatedAsyncioTestCase):
 
 
 class ProbeTest(unittest.TestCase):
+    def test_cpu_hpa_shares_deployment_name(self):
+        from types import SimpleNamespace
+        condition = SimpleNamespace(type="ScalingActive", status="True")
+        hpa = SimpleNamespace(status=SimpleNamespace(conditions=[condition]))
+        self.assertEqual(cluster.check_resource(lambda *a, **kw: hpa, cluster.APP), {"status": "active"})
+
     def test_prometheus(self):
         for rows, result in [([], "missing_data"), ([{"value": [0, "1"]}], "ready")]:
             reply = httpx.Response(200, request=httpx.Request("GET", "http://localhost"),

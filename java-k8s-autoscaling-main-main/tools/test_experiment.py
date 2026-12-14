@@ -162,6 +162,15 @@ class RunnerTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 exp.Config("cpu", "burst", name)
 
+    def test_windows_portable_k6(self):
+        portable = self.root / "dashboard/backend/data/bin/k6.exe"
+        portable.parent.mkdir(parents=True)
+        portable.touch()
+        with patch.object(exp.sys, "platform", "win32"):
+            self.assertEqual(exp.k6_executable(), "k6")
+            with patch.object(exp.shutil, "which", return_value=None):
+                self.assertEqual(exp.k6_executable(), str(portable))
+
 
 if __name__ == "__main__":
     unittest.main()

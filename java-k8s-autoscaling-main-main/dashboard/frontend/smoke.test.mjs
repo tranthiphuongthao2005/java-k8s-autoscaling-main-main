@@ -13,7 +13,18 @@ try {
   const {demoEnv,sample,unavailable}=await vite.ssrLoadModule('/src/data.ts')
   const {Stats,Pods,Charts}=await vite.ssrLoadModule('/src/Overview.tsx')
   const {Manage}=await vite.ssrLoadModule('/src/Cluster.tsx')
+  const {Quality,Connection}=await vite.ssrLoadModule('/src/Live.tsx')
   const render=(component, props)=>renderToStaticMarkup(createElement(component,props))
+  test('SLO distinguishes missing measurements, zero and demo',()=>{
+    assert.match(render(Quality,{demo:false}),/Chưa có lượt/)
+    assert.match(render(Quality,{demo:true}),/Minh họa/)
+    const run={policy:'cpu',profile:'burst',status:'passed',start:1,end:141,rate:0,cost:null,p95:115}
+    const html=render(Quality,{demo:false,run})
+    assert.match(html,/0,000 /)
+    assert.match(html,/— /)
+    assert.match(html,/140 giây/)
+    assert.match(render(Connection,{state:'stale',at:1}),/Dữ liệu cũ/)
+  })
   test('Sample data renders policy and four pods',()=>{
     const props={cluster:demoEnv.cluster,points:sample(30)}
     assert.match(render(Stats,props),/GiB/)

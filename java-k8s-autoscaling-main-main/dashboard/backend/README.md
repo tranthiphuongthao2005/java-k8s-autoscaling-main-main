@@ -19,6 +19,7 @@ Khởi động API bằng lệnh sau. Dùng Ctrl+C để dừng.
 | /api/environment | Kiểm tra công cụ trên PATH, Docker Engine, Spring Boot 8080, Grafana 3000, Prometheus 9090 và cluster |
 | /api/environment/last | Kết quả gần nhất trong `data/lab.sqlite3`, trả về null khi chưa kiểm tra |
 | /api/cluster | Số replica, Pod, trạng thái chính sách, Metrics Server và Prometheus Adapter |
+| /api/live/{minutes} | Luồng SSE `snapshot` cho 15, 30 hoặc 60 phút. Mỗi bản tin gồm cluster, points, run và at (Unix giây). Tạm nghỉ 5 giây giữa hai lần thu thập. |
 
 HTTP 200 cho biết API đã trả báo cáo. Đọc `status` và `reason` của từng thành phần để xác định tính sẵn sàng. Khi thiếu context, các kiểm tra cần Kubernetes được bỏ qua. Khi Prometheus phản hồi nhưng thiếu chuỗi replica, trạng thái là `missing_data`.
 
@@ -39,12 +40,12 @@ Gửi POST không có body hoặc query từ giao diện local cổng 5173 với
 
 Chạy một tiến trình backend. Tác vụ tiếp tục khi đóng trình duyệt. Trạng thái và log tác vụ nằm trong RAM tới khi backend dừng. API trả 409 khi đang chạy thao tác quản lý khác. Nếu CLI giữ khóa thực nghiệm hoặc có TestRun đang chạy, tác vụ báo failed trước khi triển khai.
 
-Setup cần Docker, kind, kubectl, Helm và Internet. k6 CLI trên host vẫn cần cài riêng. Nếu control plane đã dừng, khởi động lại node hiện có trước khi thử lại. Backend không tự xóa cluster. Kiểm tra log nếu cài đặt dở dang.
+Setup cần Docker, kind, kubectl, Helm và Internet. Backend và runner ưu tiên k6 CLI trên PATH. Trên Windows, nếu thiếu k6 trên PATH, cả hai dùng bản portable tại `dashboard/backend/data/bin/k6.exe` khi có. Thư mục này không được đưa vào Git. Nếu control plane đã dừng, khởi động lại node hiện có trước khi thử lại. Backend không tự xóa cluster. Kiểm tra log nếu cài đặt dở dang.
 
 Backend và CLI ưu tiên kubeconfig riêng do kind xuất trong `dashboard/backend/data/kind.yaml`. Không chia sẻ file vì có thông tin xác thực. Thư mục data được loại khỏi Git và Docker build context. Context mặc định của máy được giữ nguyên.
 
 Kiểm thử bằng máy chủ Kubernetes mô phỏng trên loopback và SQLite tạm.
 
 ```powershell
-.\dashboard\backend\.venv\Scripts\python.exe -m unittest dashboard.backend.test_api dashboard.backend.test_tasks -v
+.\dashboard\backend\.venv\Scripts\python.exe -m unittest dashboard.backend.test_api dashboard.backend.test_tasks dashboard.backend.test_live -v
 ```

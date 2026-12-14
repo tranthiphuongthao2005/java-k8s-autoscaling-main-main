@@ -31,7 +31,7 @@ def fetch(query, start, end, step):
 
 def history(minutes):
     step = minutes
-    end = int(time.time()) // step * step
+    end = int(time.time()) // 5 * 5
     start = end - 60 * minutes
     with ThreadPoolExecutor(max_workers=4) as pool:
         data = dict(zip(QUERIES, pool.map(lambda q: fetch(q, start, end, step), QUERIES.values())))

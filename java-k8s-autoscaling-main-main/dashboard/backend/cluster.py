@@ -42,14 +42,14 @@ def connect(path=None):
     return client.ApiClient(settings)
 
 
-def check_resource(read, name):
+def check_resource(read, name, *, deployment=False):
     try:
         item = read(name, NAMESPACE, _request_timeout=TIMEOUT)
     except client.ApiException as exc:
         if exc.status == 404:
             return {"status": "absent"}
         raise
-    if name in (APP, SCALER):
+    if deployment:
         return {"status": "ready" if item.status.ready_replicas else "not_ready",
                 "desired": item.spec.replicas, "current": item.status.replicas or 0,
                 "ready": item.status.ready_replicas or 0}
@@ -76,11 +76,11 @@ def read_cluster(api):
         NAMESPACE, label_selector=f"app={APP}", _request_timeout=TIMEOUT)
     return {
         **target(), "status": "connected",
-        "application": check_resource(deploy, APP),
+        "application": check_resource(deploy, APP, deployment=True),
         "metrics_server": metric_check(api, "metrics.k8s.io", "pods", f"app={APP}"),
         "adapter": metric_check(api, "external.metrics.k8s.io", "autoscale_requests_per_second"),
         "policies": {"cpu": check_resource(hpa, APP), "requests": check_resource(hpa, APP + "-rps"),
-                     "forecast": check_resource(deploy, SCALER)},
+                     "forecast": check_resource(deploy, SCALER, deployment=True)},
         "pods": [
             {"name": p.metadata.name, "phase": p.status.phase,
              "ready": not p.metadata.deletion_timestamp and any(

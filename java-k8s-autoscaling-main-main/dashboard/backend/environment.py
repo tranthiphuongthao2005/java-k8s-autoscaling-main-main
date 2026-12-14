@@ -7,7 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 import httpx
 
 from .cluster import snapshot
-from tools.experiment import now
+from tools.experiment import k6_executable, now
 
 SERVICES = {
     "spring_boot": (8080, "/actuator/health"),
@@ -58,7 +58,8 @@ def probe(name):
 
 def inspect_environment():
     tools = {name: "installed" if shutil.which(name) else "missing"
-             for name in ("docker", "kind", "kubectl", "helm", "bash", "python", "node", "k6")}
+             for name in ("docker", "kind", "kubectl", "helm", "bash", "python", "node")}
+    tools["k6"] = "installed" if k6_executable() else "missing"
     with ThreadPoolExecutor(max_workers=5) as pool:
         engine = pool.submit(docker_engine) if tools["docker"] == "installed" else None
         cluster = pool.submit(snapshot)

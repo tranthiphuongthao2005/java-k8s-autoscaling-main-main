@@ -107,9 +107,15 @@ def metric(config, query):
     return None
 
 
+def k6_executable():
+    installed = shutil.which("k6")
+    portable = ROOT / "dashboard" / "backend" / "data" / "bin" / "k6.exe"
+    return installed or (str(portable) if sys.platform == "win32" and portable.is_file() else None)
+
+
 def preflight(config):
-    if config.local and not shutil.which("k6"):
-        raise RuntimeError("k6 is not on PATH")
+    if config.local and not k6_executable():
+        raise RuntimeError("k6 not found on PATH or in dashboard/backend/data/bin")
     kubectl("get", "deployment", APP)
     resources = kubectl("api-resources", "--api-group=k6.io", "-o", "name").split()
     if "testruns.k6.io" in resources:
@@ -223,7 +229,8 @@ def local_run(config, record, files, stage):
     stage("running")
     try:
         code = subprocess.run([
-            "k6", "run", "--summary-export", files["summary"],
+            k6_executable(), "run", "--summary-export", files["summary"], "--no-usage-report",
+            "--out", f"json={files['samples']}",
             "--env", f"LOAD_PROFILE={config.profile}", "--env", "BASE_URL=http://localhost:8080",
             "load-tests/test.js"], cwd=ROOT, timeout=240).returncode
     finally:
@@ -264,7 +271,7 @@ def run(config):
     prefix = f"{config.policy}-{config.profile}-{datetime.now(timezone.utc):%Y%m%d-%H%M%S}-{run_id}"
     state = directory / f"{prefix}-run.json"
     files = {key: directory / f"{prefix}-{key}.{ext}" for key, ext in
-             (("summary", "json"), ("resources", "csv"), ("results", "json"))}
+             (("summary", "json"), ("resources", "csv"), ("results", "json"), ("samples", "ndjson"))}
     record = dict(run_id=run_id, config=asdict(config), context=CONTEXT, namespace="default",
                   started_at=now(), ended_at=None, error=None, artifacts={})
 

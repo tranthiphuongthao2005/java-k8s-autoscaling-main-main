@@ -5,6 +5,7 @@ import '@fontsource-variable/inter'
 import {get,demoEnv,sample,unavailable,type Environment,type Job,type Point} from './data'
 import {Stats,Charts,Pods} from './Overview'
 import {Manage,Jobs,Logs} from './Cluster'
+import {Connection,Quality,useLive} from './Live'
 import './style.css'
 
 const pages=[['overview','Tổng quan',LayoutDashboard],['cluster','Quản lý cụm',Boxes],['tasks','Nhật ký tác vụ',SquareTerminal]] as const
@@ -26,7 +27,11 @@ function App(){
   const [loading,wait]=useState(true)
   const [stamp,stampAt]=useState('')
   const [offline,setOffline]=useState(false)
-  const cluster=env?.cluster??unavailable
+  const {frame,state}=useLive(overview&&!demo,range,tick)
+  const live=overview&&!demo
+  const cluster=(live?frame?.cluster:env?.cluster)??unavailable
+  const series=live?frame?.points??[]:points
+  const waiting=live?state==='waiting':loading
   const online=cluster.status==='connected'
   useEffect(()=>{
     const onNav=()=>{go(location.hash);toggle(false);window.scrollTo(0,0)}
@@ -34,17 +39,18 @@ function App(){
     return ()=>window.removeEventListener('hashchange',onNav)
   },[])
   useEffect(()=>{
+    if(live)return
     let alive=true
     wait(true)
     const data=demo?Promise.resolve([demoEnv,sample(range),[]] as const):
-      Promise.all([get<Environment>('/environment').catch(()=>undefined),get<{points:Point[]}>('/metrics/'+range).then(x=>x.points).catch(()=>[]),get<Job[]>('/tasks').catch(()=>[])])
+      Promise.all([get<Environment>('/environment').catch(()=>undefined),Promise.resolve([]),get<Job[]>('/tasks').catch(()=>[])])
     data.then(([result,series,history])=>{
       if(!alive)return
       update(result);plot(result?.cluster.status==='connected'?[...series]:[]);list([...history])
       setOffline(!result);wait(false);stampAt(new Date().toLocaleTimeString('vi-VN'))
     })
     return ()=>{alive=false}
-  },[range,tick,demo,route])
+  },[range,tick,demo,route,live])
   function changeMode(){
     const url=new URL(location.href)
     if(demo)url.searchParams.delete('demo');else url.searchParams.set('demo','1')
@@ -80,17 +86,21 @@ function App(){
       <div className="content">
         <div className="row between wrap heading">
           <div><h1>{overview?'Tổng quan hệ thống':page[1]}</h1>
-          <div className="row meta"><span className={'badge '+(online?'good':'warn')}><i/>{loading&&!env?'Đang kiểm tra':online?'Đã kết nối':'Chưa kết nối'}</span><span>{cluster.context}</span></div></div>
+          <div className="row meta wrap">{live&&<Connection state={state} at={frame?.at}/>}<span>{cluster.context}</span>
+          <span>{demo?'Minh họa':waiting?'Đang kiểm tra':live&&state!=='live'?'Chưa xác minh':online?'Đã kết nối':'Chưa kết nối'}</span></div></div>
           <div className="row controls">
             {overview&&<label className="btn"><Clock3 size={16}/><select aria-label="Khoảng thời gian" value={range} onChange={e=>period(+e.target.value)}>{[15,30,60].map(n=><option key={n} value={n}>{n===60?'1 giờ':n+' phút'} qua</option>)}</select><ChevronDown size={15}/></label>}
-            <button disabled={loading} className="btn primary" onClick={()=>refresh(tick+1)}><RefreshCw className={loading?'animate-spin':''} size={16}/>{page[0]==='cluster'?'Kiểm tra môi trường':'Làm mới'}</button>
+            <button disabled={waiting} className="btn primary" onClick={()=>refresh(tick+1)}><RefreshCw className={waiting?'animate-spin':''} size={16}/>{page[0]==='cluster'?'Kiểm tra môi trường':'Làm mới'}</button>
           </div>
         </div>
-        {!loading&&!online&&<div className="notice row wrap"><TriangleAlert size={17}/>{reason[cluster.reason??'']??'Cụm không khả dụng. '+cluster.reason}<button onClick={changeMode}>Xem dữ liệu mẫu</button></div>}
-        {overview&&<><Stats cluster={cluster} points={points}/><Charts points={points} cluster={cluster}/></>}
+        {!waiting&&!online&&<div className="notice row wrap"><TriangleAlert size={17}/>{reason[cluster.reason??'']??'Cụm không khả dụng. '+cluster.reason}<button onClick={changeMode}>Xem dữ liệu mẫu</button></div>}
+        {live&&frame&&state!=='live'&&<div className="notice row"><TriangleAlert size={17}/>Đang hiển thị bản ghi gần nhất. Dashboard sẽ tự kết nối lại.</div>}
+        {overview&&<><Stats cluster={cluster} points={series}/><Charts points={series} cluster={cluster}/>
+          <Quality demo={demo} run={frame?.run}/></>}
         {page[0]==='cluster'&&<>{demo&&<div className="notice row wrap">Thao tác triển khai bị khóa trong chế độ mẫu.<button onClick={changeMode}>Dùng dữ liệu thật</button></div>}<Manage key={String(demo)} demo={demo} env={env} open={open}/></>}
         {page[0]!=='tasks'?<Pods cluster={cluster}/>:<Jobs jobs={jobs} open={open} demo={demo}/>}
-        <footer>{demo?'Dữ liệu minh họa · Không tác động đến cụm':offline?'Backend chưa kết nối':'Kubernetes · Prometheus'} · {loading?'Đang tải…':'Kiểm tra lúc '+stamp}</footer>
+        <footer>{live?<>Kubernetes · Prometheus · {range} phút · {series.length?'Mốc đo cuối '+new Date(series[series.length-1].time*1000).toLocaleTimeString('vi-VN'):'Chưa có chuỗi đo'}</>:
+        <>{demo?'Dữ liệu minh họa · Không tác động đến cụm':offline?'Backend chưa kết nối':'Kubernetes · Prometheus'} · {loading?'Đang tải…':'Kiểm tra lúc '+stamp}</>}</footer>
       </div>
     </main>
     {job&&<Logs job={job} close={()=>{open(undefined);refresh(tick+1)}}/>}
