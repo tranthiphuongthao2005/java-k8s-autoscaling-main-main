@@ -69,6 +69,9 @@ logs/
 # No ignores as Docker files are part of the project
 
 # Application specific
+__pycache__/
+dashboard/backend/.venv/
+dashboard/backend/data/
 application-local.properties
 application-local.yml
 

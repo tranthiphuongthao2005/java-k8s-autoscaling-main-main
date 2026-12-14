@@ -5,9 +5,9 @@
 | Mục | Nội dung |
 | --- | --- |
 | Cập nhật gần nhất | 15/12/2026 |
-| Tiến độ | 1/8 giai đoạn hoàn thành, 4/32 đầu việc |
-| Đang làm | Đã nghiệm thu Phase 1 bằng dữ liệu mẫu. Dừng chờ xác nhận |
-| Bước tiếp theo | 2.1 — Khởi tạo FastAPI và SQLite, giới hạn truy cập local |
+| Tiến độ | 1/8 giai đoạn hoàn thành, 7/32 đầu việc |
+| Đang làm | Đã xong 2.1–2.3, dừng chờ xác nhận. [Cách chạy API](dashboard/backend/README.md) |
+| Bước tiếp theo | 2.4 — Setup, deploy, rebuild và logs. Kiểm thử tích hợp khi có cluster |
 | Cần kiểm tra trước khi chạy thật | Docker, kind, kubectl, Helm, Bash trên Windows, Python, Node.js, k6 và khả năng truy cập Prometheus |
 
 ## Mục tiêu
@@ -48,9 +48,9 @@ Dự kiến đặt mã mới trong `dashboard/frontend/` và `dashboard/backend/
 
 ### 2. Backend quản lý môi trường
 
-- [ ] Tạo FastAPI và SQLite. Chỉ lắng nghe trên loopback, giới hạn nguồn giao diện và các thao tác được phép.
-- [ ] Kiểm tra công cụ, cổng, cluster, ứng dụng, Metrics Server, Prometheus, Grafana, Adapter và k6. Trả về lỗi cụ thể khi thiếu thành phần.
-- [ ] Chỉ thao tác với context `kind-autoscale-demo`, namespace `default` và tài nguyên thuộc bài thử. Không phụ thuộc context mặc định của máy.
+- [x] Tạo FastAPI và SQLite. Chỉ lắng nghe trên loopback, giới hạn nguồn giao diện và các thao tác được phép.
+- [x] Kiểm tra công cụ, cổng, cluster, ứng dụng, Metrics Server, Prometheus, Grafana, Adapter và k6. Trả về lỗi cụ thể khi thiếu thành phần.
+- [x] Chỉ thao tác với context `kind-autoscale-demo`, namespace `default` và tài nguyên thuộc bài thử. Không phụ thuộc context mặc định của máy.
 - [ ] Hỗ trợ setup, deploy, rebuild và theo dõi logs. Tách thao tác kiểm tra chỉ đọc khỏi thao tác thay đổi môi trường.
 
 **Nghiệm thu** — Đọc được trạng thái thật. Khi sai cluster, backend từ chối thao tác ghi. Khi mất Prometheus, API báo thiếu dữ liệu.
@@ -129,3 +129,4 @@ Phân biệt replica mong muốn dùng tính chi phí với Pod Ready dùng đá
 | 15/12/2026 | Lập kế hoạch | Tạo `DASHBOARD_PLAN.md` và hướng dẫn cập nhật trong `AGENTS.md`. Chưa sửa mã ứng dụng hoặc chạy benchmark. | Bắt đầu giai đoạn 1 bằng cách rà soát luồng CLI và định dạng dữ liệu. |
 | 15/12/2026 | 1.1 | Đối chiếu hai script k6 và ghi luồng vào `dashboard/docs/experiment-flow.md`. Hai mẫu k6 giả lập qua summarize-run và compare-results đạt kỳ vọng. Chưa kiểm tra cluster thật. Script hiện ghi vào context đang chọn trước khi kiểm tra môi trường. | 1.2 sau khi người dùng xác nhận. |
 | 15/12/2026 | 1.2–1.4 | `tools/experiment.py` dùng chung với `run-experiment.ps1`. Cập nhật collector, so sánh, tài liệu và `tools/test_experiment.py`. Đạt 9/9 test ngoại tuyến và 3/3 test dự báo. PowerShell dừng trước khi gọi kubectl khi thiếu k6. Chưa chạy tải thật vì thiếu k6 và context kind-autoscale-demo. | Chờ xác nhận 2.1. Kiểm tra tích hợp khi có cluster. |
+| 15/12/2026 | 2.1–2.3 | Thêm API chỉ đọc trong `dashboard/backend/`, SQLite lưu lần kiểm tra cuối, cập nhật `.gitignore`. Đạt 6/6 test với Kubernetes mô phỏng, pip check và 4 GET qua Uvicorn thật. Thiếu context lab và k6, Docker Engine chưa truy cập được, cổng 8080/3000/9090 hết thời gian chờ. Chưa xác minh cluster thật. | Dừng trước 2.4 theo yêu cầu. |
