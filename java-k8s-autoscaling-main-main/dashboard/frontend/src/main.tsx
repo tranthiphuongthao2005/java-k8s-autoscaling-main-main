@@ -6,9 +6,15 @@ import {get,demoEnv,sample,unavailable,type Environment,type Job,type Point} fro
 import {Stats,Charts,Pods} from './Overview'
 import {Manage,Jobs,Logs} from './Cluster'
 import {Connection,Quality,useLive} from './Live'
+import {FlaskConical,SlidersHorizontal} from 'lucide-react'
+import {Setup} from './Setup'
 import './style.css'
 
-const pages=[['overview','Tổng quan',LayoutDashboard],['cluster','Quản lý cụm',Boxes],['tasks','Nhật ký tác vụ',SquareTerminal]] as const
+const pages=[
+  ['overview','Tổng quan',LayoutDashboard],['cluster','Quản lý cụm',Boxes],
+  ['policies','Chính sách',SlidersHorizontal],['experiment','Thiết kế tải',FlaskConical],
+  ['tasks','Nhật ký tác vụ',SquareTerminal]
+] as const
 const reason:Record<string,string>={backend:'Không kết nối được API tại 127.0.0.1:8000.',missing_context:'Chưa có context kind-autoscale-demo.',wrong_cluster:'Cấu hình không trỏ tới cụm thử nghiệm.',connection_failed:'Không kết nối được Kubernetes.'}
 function App(){
   const [route,go]=useState(location.hash)
@@ -98,7 +104,9 @@ function App(){
         {overview&&<><Stats cluster={cluster} points={series}/><Charts points={series} cluster={cluster}/>
           <Quality demo={demo} run={frame?.run}/></>}
         {page[0]==='cluster'&&<>{demo&&<div className="notice row wrap">Thao tác triển khai bị khóa trong chế độ mẫu.<button onClick={changeMode}>Dùng dữ liệu thật</button></div>}<Manage key={String(demo)} demo={demo} env={env} open={open}/></>}
-        {page[0]!=='tasks'?<Pods cluster={cluster}/>:<Jobs jobs={jobs} open={open} demo={demo}/>}
+        {(overview||page[0]==='cluster')&&<Pods cluster={cluster}/>}
+        {(page[0]==='policies'||page[0]==='experiment')&&<Setup key={page[0]+String(demo)} experiment={page[0]==='experiment'} demo={demo} cluster={cluster}/>}
+        {page[0]==='tasks'&&<Jobs jobs={jobs} open={open} demo={demo}/>}
         <footer>{live?<>Kubernetes · Prometheus · {range} phút · {series.length?'Mốc đo cuối '+new Date(series[series.length-1].time*1000).toLocaleTimeString('vi-VN'):'Chưa có chuỗi đo'}</>:
         <>{demo?'Dữ liệu minh họa · Không tác động đến cụm':offline?'Backend chưa kết nối':'Kubernetes · Prometheus'} · {loading?'Đang tải…':'Kiểm tra lúc '+stamp}</>}</footer>
       </div>

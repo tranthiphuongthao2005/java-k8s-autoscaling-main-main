@@ -11,6 +11,18 @@ npm.cmd --prefix dashboard/frontend run dev
 - [Bản mẫu](http://127.0.0.1:5173/?demo=1) dùng số liệu minh họa và khóa các tác vụ thay đổi Kubernetes. Chuyển nguồn bằng nút trên thanh đầu trang hoặc công tắc ở thanh bên.
 - [Quản lý cụm](http://127.0.0.1:5173/#cluster) kiểm tra môi trường và xác nhận trước khi chạy thao tác thật. Nhật ký tác vụ lấy từ backend qua SSE.
 
+## Chuẩn bị một lượt thực nghiệm
+
+1. Mở [Chính sách](http://127.0.0.1:5173/#policies). Dấu chọn là chính sách cho bản nháp. Nhãn “Đang chạy” lấy từ API của cluster hoặc dữ liệu minh họa khi bật chế độ mẫu. Mỗi chính sách giữ bộ thông số riêng.
+2. Mở [Thiết kế tải](http://127.0.0.1:5173/#experiment). Burst, Periodic và Ramp mặc định theo `load-tests/test.js`. Khi đổi tổng thời lượng, các mốc được làm tròn đến giây và giữ nguyên tổng thời gian. Custom cho phép thêm hoặc xóa giai đoạn, đặt thời gian và RPS cuối mỗi đoạn. Đặt RPS cuối bằng RPS đầu đoạn để giữ tải ổn định.
+3. Đọc biểu đồ tuyến tính theo giây. Số request dự kiến là diện tích dưới đường RPS làm tròn, có thể khác số request k6 hoàn thành. Chỉnh CPU work và ba ngưỡng SLO rồi tải JSON để xem cấu hình. Tỷ lệ phần trăm được đổi thành tỷ lệ thập phân khi xuất.
+
+Thông số hợp lệ tự lưu trong localStorage theo từng chế độ thật và mẫu của cùng trình duyệt, cùng origin. Chuyển trang khi nhập sai sẽ bỏ các sửa đổi chưa hợp lệ. Đặt lại trên trang Chính sách chỉ khôi phục phương án đã chọn. Đặt lại trên trang Thiết kế tải khôi phục mẫu đã chọn, CPU work và SLO.
+
+Các giới hạn của trình soạn thảo là lựa chọn cho cụm lab. Pod từ 1–10, CPU mục tiêu 1–100%, mục tiêu RPS/Pod từ 0,1–100, ổn định 0–3600 giây. Forecast có 2–13 mẫu cách nhau 10 giây trong cửa sổ 120 giây và dự báo trước 1–120 giây. Tải ban đầu 1–100 RPS, đỉnh cao hơn tải nền và tối đa 100 RPS. Custom có 1–12 đoạn với tải cuối 0–100 RPS. Tổng thời lượng 20–180 giây, CPU work 1–2000 ms, P95 1–60000 ms, hai tỷ lệ 0,01–100%.
+
+Ở bước 4.1–4.2, lưu bản nháp và xuất JSON chỉ tác động trình duyệt. Chưa có thao tác áp dụng lên Kubernetes hay chạy k6 từ hai trang này.
+
 API GET /api/metrics/{minutes} hỗ trợ 15, 30 hoặc 60 phút. Biểu đồ gồm 61 mốc từ Prometheus local. CPU tính theo core trung bình trong một phút, RAM theo GiB, RPS trung bình 30 giây. Số Pod hiện tại lấy từ Kubernetes, đường Pod Ready lấy từ Prometheus. Dấu gạch ngang biểu thị dữ liệu thiếu.
 
 ## Đọc chỉ số theo lượt

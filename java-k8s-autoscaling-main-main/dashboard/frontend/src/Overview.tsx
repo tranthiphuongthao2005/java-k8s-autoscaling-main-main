@@ -66,7 +66,7 @@ export function Charts({points,cluster}:{points:Point[];cluster:Cluster}){
           {active?<CircleCheck size={18} className="ml-auto"/>:<span className="ml-auto note">{online?statusText[status??'']:'—'}</span>}
         </div>
       })}
-      <a className="footlink row" href="#cluster"><SlidersHorizontal size={16}/> Quản lý cụm <ChevronRight className="ml-auto" size={17}/></a>
+      <a className="footlink row" href="#policies"><SlidersHorizontal size={16}/> Cấu hình chính sách <ChevronRight className="ml-auto" size={17}/></a>
     </section>
   </div>
 }
