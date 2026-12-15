@@ -23,7 +23,34 @@ const {defaults,exportConfig}=await vite.ssrLoadModule('/src/config.ts')
 const {demoEnv}=await vite.ssrLoadModule('/src/data.ts')
 const {Benchmark,remaining}=await vite.ssrLoadModule('/src/Benchmark.tsx')
 const {Results}=await vite.ssrLoadModule('/src/Results.tsx')
+const {Comparison}=await vite.ssrLoadModule('/src/Comparison.tsx')
 await vite.close()
+
+test('Comparison charts, savings, ranking and insufficient data',async()=>{
+  const host=document.getElementById('root')
+  const root=createRoot(host)
+  const groups=['cpu','requests'].map((policy,i)=>({policy,profile:'burst',group:policy,rank:2-i,
+    valid:3,passed:3,estimated_resource_cost:i?0.0003:0.0004,saving_pct:i?25:0,resource_runs:0}))
+  const set={id:'example',groups:['cpu','requests'],missing:[],required:3,status:'ready',
+    slo:{latencyMs:500,errorRate:0.01,violationRate:0.05}}
+  let selected
+  async function render(status){
+    await act(async()=>root.render(createElement(Comparison,{sets:[{...set,status}],groups,
+      visible:groups,source:()=> 'Benchmark',inspect:id=>{selected=id}})))
+  }
+  try{
+    await render('ready')
+    assert.match(host.textContent,/Hạng nhất · HPA RPS/)
+    assert.equal(host.querySelectorAll('figure').length,10)
+    assert.match(host.querySelectorAll('figure')[1].textContent,/25,00/)
+    await act(async()=>host.querySelector('button').click())
+    assert.equal(selected,'requests')
+    for(const status of ['single','none','incomplete']){
+      await render(status)
+      assert.doesNotMatch(host.textContent,/Hạng nhất|#1/)
+    }
+  }finally{await act(async()=>root.unmount())}
+})
 
 test('Results drill down, logs, download and confirmed single run with original plan',async()=>{
   const host=document.getElementById('root')

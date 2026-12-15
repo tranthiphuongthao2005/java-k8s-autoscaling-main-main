@@ -13,6 +13,7 @@ from pydantic import Field, model_validator
 
 from tools import experiment as runner
 from .experiments import Model, Plan
+from .comparison import comparisons, enrich
 
 FILES = dict(run="run.json", results="results.json", summary="summary.json",
              samples="samples.ndjson", resources="resources.csv", policy="policy.yaml")
@@ -103,9 +104,11 @@ def read(path):
 
 
 def catalog(db):
+    campaigns, examples = {}, {}
     batches, previous, reports = {}, set(), {}
     for (raw,) in db.execute("SELECT data FROM benchmarks"):
         batch = json.loads(raw)
+        campaigns[batch["id"]] = batch.get("batch",{})
         for row in batch["rows"]:
             previous.update(a["run_id"] for a in row.get("attempts",[]))
             if row.get("run_id"):
@@ -155,13 +158,15 @@ def catalog(db):
     summary = []
     for items in groups.values():
         first = history[items[0].run_id]
+        examples[first["group"]] = items[0]
         values = {k:median(getattr(r,k) for r in items) for k in FIELDS}
+        enrich(values,items,paths)
         values["pod_minutes"] = values.pop("replica_hours") * 60
         summary.append(dict(**{k:first[k] for k in ("group","source","campaign","policy","profile")},
                             valid=len(items),passed=sum(r.status=="passed" and all(r.slo_met.values()) for r in items),
                             **values))
     return dict(history=sorted(history.values(),key=lambda e:str(e["started"]),reverse=True),
-                groups=summary,warnings=warnings), paths, reports
+                groups=summary,comparisons=comparisons(summary,examples,campaigns),warnings=warnings), paths, reports
 
 
 def router(database):

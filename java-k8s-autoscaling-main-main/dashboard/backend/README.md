@@ -58,6 +58,12 @@ GET `/api/results` đọc các hồ sơ `results/*/*-run.json`, dữ liệu benc
 
 Trung vị được tính riêng theo nguồn, đợt, chính sách, mẫu tải, cấu hình đầy đủ nếu có và đơn giá. Với dữ liệu CLI thiếu plan, chỉ so sánh trong cùng thư mục chiến dịch. Báo cáo nhập không chứa mã đợt được xếp vào nguồn riêng. Không cộng các lần thử cũ. Pod-phút bằng replica_hours nhân 60. Chi phí dùng USD theo giả định quy đổi của từng báo cáo.
 
+### So sánh và xếp hạng
+
+`comparisons` tách theo nguồn, đợt, mẫu tải, kịch bản, CPU work, SLO và đơn giá. Mỗi cấu hình chính sách có nhóm riêng. Dùng số lần lặp đã đặt cho benchmark và tối thiểu 3 lượt cho các nguồn khác. JSON nhập thiếu plan chỉ dùng để xem số đo. Chỉ công bố hạng khi có ít nhất hai chính sách và đủ lượt ở các nhóm trong phạm vi so sánh. Nhóm trượt bất kỳ lượt nào bị loại. Ưu tiên chi phí trung vị thấp nhất, sau đó P95 trung vị thấp nhất, đồng hạng nếu cả hai bằng nhau.
+
+Mức tiết kiệm bằng `100 × (chi phí CPU − chi phí nhóm) / chi phí CPU`. Cần duy nhất một nhóm HPA CPU đủ lượt có chi phí dương, kể cả khi nhóm mốc trượt SLO. CPU, RAM và replica mong muốn dùng giá trị đầu mỗi khoảng CSV nhân thời lượng rồi chia tổng thời gian. Đỉnh replica lấy trên tất cả mốc. Báo cáo trung vị các lượt, để trống chỉ số tài nguyên nếu bất kỳ lượt nào thiếu CSV hợp lệ.
+
 ### Hàng đợi benchmark
 
 `POST /api/tasks/benchmark` nhận `plans`, `repeats`, `cooldown`. Dùng POST đến `/api/tasks/{id}/pause`, `resume`, `stop` hoặc `retry/{index}` với chỉ số ô từ 0. Các thao tác dùng cùng Origin và X-Lab-Action như chạy đơn. Dùng GET theo mã tác vụ để xem trạng thái.

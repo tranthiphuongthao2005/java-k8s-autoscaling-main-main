@@ -3,11 +3,13 @@ import {ArrowLeft,Upload,ChevronRight,Download,RotateCcw} from 'lucide-react'
 import {api,get,num} from './data'
 import {policies,profiles,type Policy,type Profile,type exportConfig} from './config'
 import './results.css'
+import {Comparison,type ComparisonSet,type Measures} from './Comparison'
 
 type Base={policy:Policy;profile:Profile;campaign:string;source:string;group?:string}
 type Run=Base & {id:string;started:string;status:string;files:string[];plan?:ReturnType<typeof exportConfig>;replaced?:boolean;error?:string}
 type Group=Base & {valid:number;passed:number;latency_p95_ms:number;http_error_rate:number;slo_violation_rate:number;pod_minutes:number;estimated_resource_cost:number}
-type Data={history:Run[];groups:Group[];warnings:number}
+export type ResultGroup=Group & Measures
+type Data={history:Run[];groups:ResultGroup[];warnings:number;comparisons?:ComparisonSet[]}
 type Detail={record:unknown;result:unknown;logs:{at:string;message:string}[]}
 const names:Record<string,string>={benchmark:'Benchmark',single:'Chạy đơn',cli:'CLI',import:'JSON nhập'}
 const states:Record<string,string>={passed:'Đạt SLO',slo_failed:'Trượt SLO',cancelled:'Đã dừng',interrupted:'Gián đoạn',missing_data:'Thiếu dữ liệu',infrastructure_error:'Lỗi hạ tầng',running:'Đang chạy',checking:'Kiểm tra',resetting:'Ổn định',activating:'Kích hoạt',collecting:'Thu thập'}
@@ -114,5 +116,6 @@ export function Results({history,demo,online}:{history:boolean;demo:boolean;onli
           <td>{num(g.http_error_rate*100,2)}%</td><td>{num(g.latency_p95_ms,2)}</td><td>{num(g.slo_violation_rate*100,2)}%</td><td>{num(g.pod_minutes,3)}</td><td>{num(g.estimated_resource_cost,6)}</td></tr>)}</tbody></table>}</div>}
       <p>{showRuns?'Chọn mã lượt để xem cấu hình, nhật ký và dữ liệu gốc.':'Chọn chính sách trong bảng để xem các lượt. Trung vị gồm cả lượt trượt SLO. Cột Đạt đếm lượt đạt đồng thời P95, lỗi HTTP và tỷ lệ vi phạm.'}</p>
     </section>
+    {!showRuns&&data?.comparisons?.length&&groups.length>0?<Comparison sets={data.comparisons} groups={data.groups} visible={groups} source={source} inspect={id=>{filter('');inspect(id)}}/>:null}
   </div>
 }

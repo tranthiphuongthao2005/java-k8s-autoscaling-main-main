@@ -50,6 +50,8 @@ Trong chế độ dữ liệu thật, mở [Kết quả](http://127.0.0.1:5173/#
 
 **Nhập JSON** nhận từng file `*-results.json` của runner có run_id, trạng thái, số đo, cờ SLO và giả định chi phí. Không dùng file summary của k6 hoặc comparison.json đã tổng hợp. Nguồn JSON nhập hiển thị thời điểm nhập. Mã lượt trùng bị từ chối.
 
+Tại **So sánh và xếp hạng**, chọn mẫu tải và đợt từ danh sách. Bộ lọc chính sách giới hạn các đợt có thể chọn, biểu đồ vẫn hiển thị mọi chính sách tương thích trong đợt. Chọn tên chính sách ở phần xếp hạng để kiểm tra các lượt. Dấu gạch ngang chỉ dữ liệu thiếu. Mức tiết kiệm âm cho biết chi phí cao hơn HPA CPU.
+
 ### Benchmark
 
 Mở [Benchmark](http://127.0.0.1:5173/#benchmark). Mặc định chạy 3 chính sách × 3 mẫu × 3 lần, mỗi lượt 140 giây, nghỉ 60 giây giữa lượt. Tổng cộng 89 phút cộng thời gian chuẩn bị, ổn định và thu thập. Chọn **Dùng cấu hình đã lưu** để lấy thông số từ Chính sách và Thiết kế tải khi mở trang. Có thể chọn thêm Custom, lặp 1–10 lần và nghỉ 0–600 giây.

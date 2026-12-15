@@ -5,9 +5,9 @@
 | Mục | Nội dung |
 | --- | --- |
 | Cập nhật gần nhất | 15/12/2026 |
-| Tiến độ | 22/32 đầu việc, 5/8 giai đoạn đã triển khai |
-| Đang làm | Dừng sau 6.1–6.2 · [Kết quả](http://127.0.0.1:5173/#results) · [Lịch sử](http://127.0.0.1:5173/#history) |
-| Bước tiếp theo | Chờ xác nhận trước 6.3. Chưa kiểm tra giao diện bằng trình duyệt thật |
+| Tiến độ | 24/32 đầu việc, 5/8 giai đoạn đã triển khai |
+| Đang làm | Dừng sau 6.3–6.4 · [So sánh và xếp hạng](http://127.0.0.1:5173/#results) |
+| Bước tiếp theo | Chờ xác nhận trước 6.5. Dữ liệu hiện tại chưa đủ để công bố hạng nhất |
 | Cần kiểm tra trước khi chạy thật | Docker, kind, kubectl, Helm, Bash trên Windows, Python, Node.js, k6 và khả năng truy cập Prometheus |
 
 ## Mục tiêu
@@ -86,8 +86,8 @@ Dự kiến đặt mã mới trong `dashboard/frontend/` và `dashboard/backend/
 
 - [x] Làm trang Results và History, xem lại cấu hình, logs, dữ liệu gốc, chạy lại và nhập JSON tương thích.
 - [x] Tổng hợp trung vị theo chính sách và mẫu tải. Hiển thị số lượt hợp lệ, số lượt đạt đồng thời cả ba tiêu chí, lỗi HTTP, P95, vi phạm SLO, Pod-minutes và chi phí.
-- [ ] Vẽ biểu đồ chi phí, SLO, CPU/RAM, replica trung bình/đỉnh và mức tiết kiệm so với CPU HPA.
-- [ ] Xếp hạng riêng từng mẫu tải. Mặc định chỉ xét nhóm đủ số lượt và tất cả lượt đạt SLO, chọn chi phí trung vị thấp nhất, dùng P95 trung vị khi bằng chi phí. Báo rõ khi chưa đủ dữ liệu hoặc không có nhóm đạt.
+- [x] Vẽ biểu đồ chi phí, SLO, CPU/RAM, replica trung bình/đỉnh và mức tiết kiệm so với CPU HPA.
+- [x] Xếp hạng riêng từng mẫu tải. Mặc định chỉ xét nhóm đủ số lượt và tất cả lượt đạt SLO, chọn chi phí trung vị thấp nhất, dùng P95 trung vị khi bằng chi phí. Báo rõ khi chưa đủ dữ liệu hoặc không có nhóm đạt.
 - [ ] Xuất CSV, JSON và PDF kèm cấu hình, đơn giá, cửa sổ đo và giới hạn thực nghiệm.
 
 **Nghiệm thu** — Đối chiếu số liệu với script CLI và phép tính độc lập. Kiểm tra trường hợp thiếu mẫu, trượt SLO, hòa chi phí và nhập trùng.
@@ -139,3 +139,4 @@ Phân biệt replica mong muốn dùng tính chi phí với Pod Ready dùng đá
 | 15/12/2026 | 5.1–5.2 | Thêm benchmark.py, tích hợp Tasks, experiments.py và Benchmark.tsx. 30 test backend và 12 frontend đạt, build đạt với cảnh báo kích thước gói. Mô phỏng 27 lượt, 26 khoảng nghỉ, khóa CLI, lỗi và mở lại trang bằng jsdom. API khỏe, cấu hình rỗng trả 422, Vite trả 200. | Hàng đợi còn trong RAM. Chưa chạy tải thật hoặc kiểm tra trực quan. Dừng trước 5.3. |
 | 15/12/2026 | 5.3–5.4 | Thêm điều khiển trong Benchmark.tsx, lưu SQLite qua Tasks, chạy lại từng ô trong benchmark.py. 33 test backend và 13 frontend đạt. Build đạt, Vite cảnh báo dung lượng. Hai lượt thật CPU Custom đều đạt SLO, tạm dừng, tiếp tục và đọc lại đúng mã sau khi khởi động API. | Mở lại trang kiểm thử bằng jsdom, gián đoạn và thử lại bằng mô phỏng. Xem dashboard/docs/phase5-verification.md. Dừng trước 6.1. |
 | 15/12/2026 | 6.1–6.2 | Thêm results.py, Results.tsx, lưu nhật ký và nhập JSON trong SQLite. 37 test backend, 14 frontend và build đạt. API đọc 8 hồ sơ, 6 hợp lệ thuộc 5 nhóm. P95 benchmark (44,68777 + 41,74158) / 2 = 43,214675 ms. P95, lỗi HTTP, vi phạm và chi phí CPU Burst khớp phase3-check/comparison.json. Đọc được log và tải CSV. | Chạy lại kiểm thử bằng jsdom với API mô phỏng. Không tạo tải thật. Vite cảnh báo kích thước gói. Dừng trước 6.3. |
+| 15/12/2026 | 6.3–6.4 | Thêm comparison.py và Comparison.tsx. 41 test backend, 15 frontend và build đạt. Đã thử hòa chi phí, trượt SLO, thiếu lượt và thiếu mốc CPU. API đối chiếu CLI Burst với CSV đạt 1017,85 mCPU và 2,36 replica trung bình. 5 bộ thiếu lượt, 1 bộ chỉ có CPU. | Giao diện thử qua jsdom. Vite cảnh báo dung lượng gói. Chưa chạy tải mới. Dừng trước 6.5. |
