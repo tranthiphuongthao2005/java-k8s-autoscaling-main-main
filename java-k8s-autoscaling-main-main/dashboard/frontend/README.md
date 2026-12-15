@@ -1,5 +1,7 @@
 # ScaleLab
 
+Xem [hướng dẫn demo, chạy CLI và xử lý sự cố](../README.md). Giao diện hỗ trợ bàn phím, giảm chuyển động theo cài đặt hệ thống và tải các trang cấu hình, benchmark, kết quả khi mở.
+
 Chạy [backend](../backend/README.md) và frontend trong hai terminal tại thư mục gốc.
 
 ```powershell

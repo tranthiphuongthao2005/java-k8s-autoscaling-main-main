@@ -1,5 +1,21 @@
 # Kubernetes Autoscaling Demo
 
+## Dashboard ScaleLab trên Windows
+
+Dự án có dashboard tiếng Việt để quản lý cluster, thiết kế tải, chạy benchmark, so sánh SLO và chi phí, xem lịch sử và xuất báo cáo.
+
+Máy đã cài phụ thuộc và có cluster có thể chạy hai lệnh dưới đây trong hai terminal tại thư mục gốc project. Mở Docker Desktop trước, khởi động node nếu đang dừng bằng `docker start autoscale-demo-control-plane`.
+
+```powershell
+.\dashboard\backend\.venv\Scripts\python.exe -m dashboard.backend.main
+```
+
+```powershell
+npm.cmd --prefix dashboard/frontend run dev
+```
+
+Mở [dashboard](http://127.0.0.1:5173/). Đọc [hướng dẫn cài đặt, demo, CLI và xử lý sự cố](dashboard/README.md) khi chạy lần đầu. Xem [minh chứng benchmark 27 lượt](dashboard/docs/phase8-benchmark-verification.md) và [kế hoạch triển khai](DASHBOARD_PLAN.md).
+
 A practical demonstration of Kubernetes Horizontal Pod Autoscaling (HPA) using a Spring Boot application that generates controllable CPU load. This project serves as an educational tool to understand how Kubernetes automatically scales resources based on demand.
 
 ## Overview
@@ -27,7 +43,7 @@ This demo provides a complete environment to:
 
 ```bash
 git clone https://github.com/superorbital/java-k8s-autoscaling.git
-cd autoscaling-demo
+cd java-k8s-autoscaling
 ```
 
 ### 2. Run the setup script

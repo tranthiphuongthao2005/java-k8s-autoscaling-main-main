@@ -1,5 +1,7 @@
 # API quản lý Autoscaling Lab
 
+Xem [hướng dẫn sử dụng đầy đủ](../README.md) để cài lần đầu, chạy demo, CLI và xử lý sự cố.
+
 Chạy từ thư mục gốc project trong PowerShell. Môi trường hiện tại đã có `.venv`. Để cài lại trên máy khác, dùng Python 3.12 có pip và venv.
 
 ```powershell

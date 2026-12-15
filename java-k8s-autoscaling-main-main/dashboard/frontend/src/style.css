@@ -1,4 +1,8 @@
 @import "tailwindcss";
+.skip-link{position:fixed;left:12px;top:-80px;z-index:100;background:var(--panel,#fff);color:var(--accent,#087f8c);padding:12px;border-radius:8px}
+.skip-link:focus{top:12px}
+:where(a,button,input,select,summary):focus-visible{outline:2px solid var(--accent,#087f8c);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 .quality-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:19px 0;gap:16px}
 .quality-grid>div+div{padding-left:22px;border-left:1px solid var(--border)}
 .quality-grid .row{font-size:13px;font-weight:550}

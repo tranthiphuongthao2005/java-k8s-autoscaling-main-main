@@ -5,9 +5,9 @@
 | Mục | Nội dung |
 | --- | --- |
 | Cập nhật gần nhất | 15/12/2026 |
-| Tiến độ | 30/31 đầu việc trong phạm vi, 7/8 giai đoạn hoàn thành. Bỏ qua 8.1 theo yêu cầu |
-| Trạng thái | Đã hoàn thành 8.3. [Minh chứng benchmark](dashboard/docs/phase8-benchmark-verification.md) |
-| Bước tiếp theo | Chờ xác nhận 8.4 · Hoàn thiện giao diện và tài liệu |
+| Tiến độ | 31/31 đầu việc trong phạm vi, 8/8 giai đoạn hoàn thành. Bỏ qua 8.1 theo yêu cầu |
+| Trạng thái | Hoàn thành Phase 8. [Hướng dẫn sử dụng và giới hạn](dashboard/README.md) |
+| Bước tiếp theo | Dùng hướng dẫn để demo. Các cải tiến ngoài phạm vi sẽ lập kế hoạch riêng |
 | Cần kiểm tra trước khi chạy thật | Docker, kind, kubectl, Helm, Bash trên Windows, Python, Node.js, k6 và khả năng truy cập Prometheus |
 
 ## Mục tiêu
@@ -25,17 +25,17 @@ Trên máy đã cài phụ thuộc, mở Docker Desktop và đứng ở thư m�
 - Thêm một dòng nhật ký kể cả khi đang làm dở. Ghi file liên quan, kiểm thử đã chạy, kết quả và phần chưa kiểm chứng. Giữ lại lịch sử cũ.
 - Chỉ tính hoàn thành một giai đoạn khi đạt tiêu chí nghiệm thu. Nếu thay đổi phạm vi hoặc thông số, ghi lý do và ảnh hưởng đến khả năng so sánh kết quả.
 
-## Kiến trúc dự kiến
+## Kiến trúc đã triển khai
 
 | Thành phần | Vai trò |
 | --- | --- |
-| React, TypeScript, Vite, Tailwind CSS, shadcn/ui, Recharts | Giao diện tiếng Việt tại `localhost:5173`, biểu đồ và chế độ sáng/tối |
+| React, TypeScript, Vite, Tailwind CSS, Lucide, Recharts | Giao diện tiếng Việt tại `localhost:5173`, biểu đồ và chế độ sáng/tối |
 | FastAPI, REST, SSE | Backend tại `localhost:8000` quản lý tác vụ nền, truyền tiến độ, metrics và logs |
 | Kubernetes Python Client, Prometheus API | Quản lý tài nguyên trong cluster thử nghiệm và đọc dữ liệu đo |
 | k6 local, SQLite, thư mục `results/` | Chạy tải, lưu trạng thái, cấu hình và đường dẫn tới JSON/CSV gốc |
 | Spring Boot, kind, Grafana, Prometheus Adapter, Forecast Controller | Tận dụng hệ thống hiện có, tách giao diện quản lý khỏi dịch vụ chịu tải |
 
-Dự kiến đặt mã mới trong `dashboard/frontend/` và `dashboard/backend/`. Tái sử dụng `tools/`, `load-tests/test.js`, `k8s/` và các script hiện có. Các công nghệ và đường dẫn trên là phương án dự kiến.
+Mã dashboard đặt trong `dashboard/frontend/` và `dashboard/backend/`. Tái sử dụng `tools/`, `load-tests/test.js`, `k8s/` và các script hiện có. Các thành phần giao diện dùng React và CSS của project.
 
 ## Lộ trình
 
@@ -108,7 +108,7 @@ Dự kiến đặt mã mới trong `dashboard/frontend/` và `dashboard/backend/
 
 - [x] Kiểm thử từ giao diện đến cluster, gồm trường hợp mất metrics, lỗi k6, sai context, dừng giữa chừng và phục hồi.
 - [x] Chạy benchmark thật đủ 27 lượt, kiểm tra báo cáo với dữ liệu gốc và lưu minh chứng.
-- [ ] Hoàn thiện giao diện, README, hướng dẫn demo nhanh, cách chạy CLI và xử lý sự cố.
+- [x] Hoàn thiện giao diện, README, hướng dẫn demo nhanh, cách chạy CLI và xử lý sự cố.
 
 **Nghiệm thu** — Có thể khởi động, kiểm tra môi trường, chạy thử, theo dõi, so sánh và xuất báo cáo từ giao diện. Ghi rõ các bước cài đặt ban đầu và giới hạn còn lại.
 
@@ -150,3 +150,4 @@ Phân biệt replica mong muốn dùng tính chi phí với Pod Ready dùng đá
 | 15/12/2026 | 8.1 | Bỏ qua theo yêu cầu, giảm từ 32 xuống 31 việc. Ghi cách chạy thủ công bằng 2–3 lệnh trong DASHBOARD_PLAN.md. | Giữ nguyên số thứ tự và cấu hình benchmark. |
 | 15/12/2026 | 8.2 | Thêm test_integration.py, integration.test.mjs, cập nhật trial.test.mjs và package.json. 61 test backend, 5 Forecast, 11 runner, 19 frontend, build và 1 test cluster đạt. Dừng 1112cbca, khôi phục HPA CPU, chạy 69dffaf1 đạt SLO và đối chiếu Lịch sử. Xem dashboard/docs/phase8-integration.md. | React trong jsdom, chưa kiểm tra trình duyệt thật. Mô phỏng 3 lỗi cách ly. Vite cảnh báo kích thước gói. Dừng trước 8.3. |
 | 15/12/2026 | 8.3 | Benchmark 8f9f8431 đủ 27/27 lượt, tất cả đạt SLO, không thử lại. Đối chiếu summary k6 và chi phí CSV, trung vị chín nhóm, chín báo cáo CSV/JSON/PDF. Lưu tài liệu phase8-benchmark-verification.md, verify.py, audit.json và ZIP nguồn tại dashboard/docs/evidence/phase83. 108 SHA-256 khớp, ZIP và phần đầu/cuối PDF hợp lệ. git diff --check đạt. | RPS rẻ nhất trong bộ tải này, tiết kiệm 4,55–23,33% so với CPU. Chưa kiểm tra bố cục PDF hay trình duyệt thật. Sau chạy còn Forecast, app 1/1 Ready. Dừng trước 8.4. |
+| 15/12/2026 | 8.4 | Thêm dashboard/README.md, cập nhật ba README và kiến trúc thực tế trong plan. Lazy-load Setup, Benchmark, Results, tách charts, thêm focus bàn phím, skip link, aria-current và CSS giảm chuyển động. navigation.test.mjs cùng bộ frontend đạt 20 test, backend đạt 61 test, CLI --help, bảy liên kết tài liệu và git diff --check đạt. Build không còn cảnh báo chunk trên 500 kB, entry 247 kB và charts 472 kB trước gzip. | Hoàn thành Phase 8 với 31/31 việc, 8.1 bỏ qua. Chưa kiểm tra trực quan trình duyệt thật và PDF benchmark cuối. Không chạy lại tải hoặc thay đổi cluster trong 8.4. |
