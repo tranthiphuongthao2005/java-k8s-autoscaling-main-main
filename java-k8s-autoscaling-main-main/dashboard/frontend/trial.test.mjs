@@ -18,7 +18,7 @@ const {createRoot}=await import('react-dom/client')
 const vite=await createServer({configFile:false,server:{middlewareMode:true,hmr:false,watch:null},
   optimizeDeps:{noDiscovery:true,include:[]},cacheDir:'node_modules/.vite-trial',esbuild:{jsx:'automatic'}})
 const {Setup}=await vite.ssrLoadModule('/src/Setup.tsx')
-const {progress}=await vite.ssrLoadModule('/src/RunPanel.tsx')
+const {progress,RunPanel}=await vite.ssrLoadModule('/src/RunPanel.tsx')
 const {defaults,exportConfig}=await vite.ssrLoadModule('/src/config.ts')
 const {demoEnv}=await vite.ssrLoadModule('/src/data.ts')
 const {Benchmark,remaining}=await vite.ssrLoadModule('/src/Benchmark.tsx')
@@ -201,6 +201,27 @@ test('Benchmark controls target the same campaign and retry only the failed cell
     assert.equal(calls.length,3)
     await click('Xác nhận dừng')
     assert.deepEqual(calls,['batch1/retry/0','batch1/resume','batch1/pause','batch1/stop'])
+  }finally{await act(async()=>root.unmount())}
+})
+
+test('Failed trials show the cause and allow returning without another stop',async()=>{
+  const host=document.getElementById('root')
+  const root=createRoot(host)
+  let closed=0
+  try{
+    for(const [status,error,label] of [
+      ['missing_data','Prometheus cannot see the deployment','Thiếu dữ liệu'],
+      ['infrastructure_error','ConfigException','Lỗi hạ tầng'],
+      ['infrastructure_error','k6 exited with code 7','Lỗi hạ tầng']
+    ]){
+      const job={id:'failed-trial',plan:exportConfig(defaults),status,step:status,error}
+      await act(async()=>root.render(createElement(RunPanel,{job,dismiss:()=>closed++})))
+      assert.equal(host.querySelector('.run-step [role=status]').textContent,label)
+      assert.equal(host.querySelector('[role=alert]').textContent,error)
+      assert.doesNotMatch(host.textContent,/Dừng thực nghiệm|Đạt SLO/)
+      await act(async()=>host.querySelector('button.primary').click())
+    }
+    assert.equal(closed,3)
   }finally{await act(async()=>root.unmount())}
 })
 

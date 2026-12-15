@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "test:cluster": "node --experimental-eventsource --test integration.test.mjs",
     "test": "node --test --test-concurrency=1 smoke.test.mjs trial.test.mjs",
     "dev": "vite --host 127.0.0.1 --port 5173 --strictPort",
     "build": "tsc --noEmit && vite build"

@@ -5,16 +5,18 @@
 | Mục | Nội dung |
 | --- | --- |
 | Cập nhật gần nhất | 15/12/2026 |
-| Tiến độ | 28/32 đầu việc, 7/8 giai đoạn đã triển khai |
-| Đang làm | Dừng sau Phase 7 · [Kiểm chứng hồi phục](dashboard/docs/phase7-recovery-verification.md) |
-| Bước tiếp theo | Chờ xác nhận trước 8.1. Chưa chạy benchmark thật đủ 27 lượt |
+| Tiến độ | 29/31 đầu việc trong phạm vi, 7/8 giai đoạn hoàn thành. Bỏ qua 8.1 theo yêu cầu |
+| Trạng thái | Đã hoàn thành 8.2. [Minh chứng kiểm thử](dashboard/docs/phase8-integration.md) |
+| Bước tiếp theo | Chờ xác nhận 8.3 · Chạy benchmark 27 lượt và đối chiếu báo cáo |
 | Cần kiểm tra trước khi chạy thật | Docker, kind, kubectl, Helm, Bash trên Windows, Python, Node.js, k6 và khả năng truy cập Prometheus |
 
 ## Mục tiêu
 
 Từ một giao diện trên Windows, người dùng có thể kiểm tra môi trường, chọn chính sách, chạy thử nghiệm, quan sát co giãn và so sánh chi phí với SLO. Giữ cách chạy bằng terminal để tái lập kết quả.
 
-Luồng demo dự kiến đi từ `start-dashboard.bat` → kiểm tra môi trường → thiết lập nếu cần → chọn chính sách và mẫu tải → chạy một lượt hoặc cả đợt → xem kết quả → xuất báo cáo.
+Luồng demo đi từ hai cửa sổ PowerShell → kiểm tra môi trường → thiết lập nếu cần → chọn chính sách và mẫu tải → chạy một lượt hoặc cả đợt → xem kết quả → xuất báo cáo.
+
+Trên máy đã cài phụ thuộc, mở Docker Desktop và đứng ở thư mục gốc project. Nếu node kind đang dừng, chạy `docker start autoscale-demo-control-plane`. Chạy `.\dashboard\backend\.venv\Scripts\python.exe -m dashboard.backend.main` ở terminal thứ nhất, `npm.cmd --prefix dashboard/frontend run dev` ở terminal thứ hai. Giữ cả hai mở rồi vào [Dashboard](http://127.0.0.1:5173/).
 
 ## Cách cập nhật
 
@@ -102,8 +104,9 @@ Dự kiến đặt mã mới trong `dashboard/frontend/` và `dashboard/backend/
 
 ### 8. Kiểm thử tích hợp và bàn giao
 
-- [ ] Tạo `start-dashboard.ps1` và `start-dashboard.bat` để khởi động trên Windows, kiểm tra phụ thuộc và mở trình duyệt khi hệ thống sẵn sàng.
-- [ ] Kiểm thử từ giao diện đến cluster, gồm trường hợp mất metrics, lỗi k6, sai context, dừng giữa chừng và phục hồi.
+**8.1 bỏ qua theo yêu cầu.** Dùng 2–3 lệnh PowerShell ở trên. Không tạo script khởi động. Giữ số thứ tự các bước còn lại.
+
+- [x] Kiểm thử từ giao diện đến cluster, gồm trường hợp mất metrics, lỗi k6, sai context, dừng giữa chừng và phục hồi.
 - [ ] Chạy benchmark thật đủ 27 lượt, kiểm tra báo cáo với dữ liệu gốc và lưu minh chứng.
 - [ ] Hoàn thiện giao diện, README, hướng dẫn demo nhanh, cách chạy CLI và xử lý sự cố.
 
@@ -144,3 +147,5 @@ Phân biệt replica mong muốn dùng tính chi phí với Pod Ready dùng đá
 | 15/12/2026 | 7.1 | Thêm ghi dự báo trong forecast.py, ghép mốc trong accuracy.py và biểu đồ ForecastAccuracy.tsx. 47 test backend, 5 Forecast, 11 runner, 16 frontend và build đạt. Hai lần thử lỗi Windows bị loại. Lượt 1a3694bd đạt SLO, 5 cặp khớp, MAE 1,082 và RMSE 1,115 RPS. Đã khôi phục CPU HPA, 1/1 Pod Ready. | Xem dashboard/docs/phase7-forecast-verification.md. Giao diện thử bằng jsdom, Vite cảnh báo dung lượng. Dừng trước 7.2. |
 | 15/12/2026 | 7.2 | Thêm Fixed 1–5 Pod và Stress giới hạn 20 RPS, 120 giây, 200 ms CPU/yêu cầu trong experiments.py, config.ts, Setup và Benchmark. Tách nhóm mở rộng trong Results, comparison và exports. 52 test backend, 5 Forecast, 11 runner, 17 frontend và build đạt. API xuất 3 định dạng trả 200. | Lượt 8fa4b1560b3f4b9a92c1da332b649775 trong results/extended chạy 40 giây, đỉnh 8 RPS, 199 yêu cầu, P95 67,803 ms, 0% vi phạm, 5/5 mẫu giữ 2 replica, 0,0002 USD. Đã khôi phục HPA CPU và 1/1 Pod Ready. Giao diện thử bằng jsdom. Vite cảnh báo dung lượng. Dừng trước 7.3. |
 | 15/12/2026 | 7.3 | Thêm recovery.py, Recovery.tsx, tùy chọn đo sau tải 60/120/180 giây mặc định tắt, xuất riêng CSV/JSON/PDF. 58 test backend, 5 Forecast, 11 runner, 18 frontend và build đạt. Lượt da0daf4c có 56 mốc, tăng đến Ready sau 96 giây, thu hồi 146 giây, sau tải 0,001575 USD. Đối chiếu tại dashboard/docs/phase7-recovery-verification.md. | Đã kiểm tra API, PDF và jsdom, chưa kiểm tra trình duyệt thật. Vite cảnh báo dung lượng. Dừng trước Phase 8. |
+| 15/12/2026 | 8.1 | Bỏ qua theo yêu cầu, giảm từ 32 xuống 31 việc. Ghi cách chạy thủ công bằng 2–3 lệnh trong DASHBOARD_PLAN.md. | Giữ nguyên số thứ tự và cấu hình benchmark. |
+| 15/12/2026 | 8.2 | Thêm test_integration.py, integration.test.mjs, cập nhật trial.test.mjs và package.json. 61 test backend, 5 Forecast, 11 runner, 19 frontend, build và 1 test cluster đạt. Dừng 1112cbca, khôi phục HPA CPU, chạy 69dffaf1 đạt SLO và đối chiếu Lịch sử. Xem dashboard/docs/phase8-integration.md. | React trong jsdom, chưa kiểm tra trình duyệt thật. Mô phỏng 3 lỗi cách ly. Vite cảnh báo kích thước gói. Dừng trước 8.3. |
