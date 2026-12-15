@@ -5,9 +5,9 @@
 | Mục | Nội dung |
 | --- | --- |
 | Cập nhật gần nhất | 15/12/2026 |
-| Tiến độ | 29/31 đầu việc trong phạm vi, 7/8 giai đoạn hoàn thành. Bỏ qua 8.1 theo yêu cầu |
-| Trạng thái | Đã hoàn thành 8.2. [Minh chứng kiểm thử](dashboard/docs/phase8-integration.md) |
-| Bước tiếp theo | Chờ xác nhận 8.3 · Chạy benchmark 27 lượt và đối chiếu báo cáo |
+| Tiến độ | 30/31 đầu việc trong phạm vi, 7/8 giai đoạn hoàn thành. Bỏ qua 8.1 theo yêu cầu |
+| Trạng thái | Đã hoàn thành 8.3. [Minh chứng benchmark](dashboard/docs/phase8-benchmark-verification.md) |
+| Bước tiếp theo | Chờ xác nhận 8.4 · Hoàn thiện giao diện và tài liệu |
 | Cần kiểm tra trước khi chạy thật | Docker, kind, kubectl, Helm, Bash trên Windows, Python, Node.js, k6 và khả năng truy cập Prometheus |
 
 ## Mục tiêu
@@ -107,7 +107,7 @@ Dự kiến đặt mã mới trong `dashboard/frontend/` và `dashboard/backend/
 **8.1 bỏ qua theo yêu cầu.** Dùng 2–3 lệnh PowerShell ở trên. Không tạo script khởi động. Giữ số thứ tự các bước còn lại.
 
 - [x] Kiểm thử từ giao diện đến cluster, gồm trường hợp mất metrics, lỗi k6, sai context, dừng giữa chừng và phục hồi.
-- [ ] Chạy benchmark thật đủ 27 lượt, kiểm tra báo cáo với dữ liệu gốc và lưu minh chứng.
+- [x] Chạy benchmark thật đủ 27 lượt, kiểm tra báo cáo với dữ liệu gốc và lưu minh chứng.
 - [ ] Hoàn thiện giao diện, README, hướng dẫn demo nhanh, cách chạy CLI và xử lý sự cố.
 
 **Nghiệm thu** — Có thể khởi động, kiểm tra môi trường, chạy thử, theo dõi, so sánh và xuất báo cáo từ giao diện. Ghi rõ các bước cài đặt ban đầu và giới hạn còn lại.
@@ -149,3 +149,4 @@ Phân biệt replica mong muốn dùng tính chi phí với Pod Ready dùng đá
 | 15/12/2026 | 7.3 | Thêm recovery.py, Recovery.tsx, tùy chọn đo sau tải 60/120/180 giây mặc định tắt, xuất riêng CSV/JSON/PDF. 58 test backend, 5 Forecast, 11 runner, 18 frontend và build đạt. Lượt da0daf4c có 56 mốc, tăng đến Ready sau 96 giây, thu hồi 146 giây, sau tải 0,001575 USD. Đối chiếu tại dashboard/docs/phase7-recovery-verification.md. | Đã kiểm tra API, PDF và jsdom, chưa kiểm tra trình duyệt thật. Vite cảnh báo dung lượng. Dừng trước Phase 8. |
 | 15/12/2026 | 8.1 | Bỏ qua theo yêu cầu, giảm từ 32 xuống 31 việc. Ghi cách chạy thủ công bằng 2–3 lệnh trong DASHBOARD_PLAN.md. | Giữ nguyên số thứ tự và cấu hình benchmark. |
 | 15/12/2026 | 8.2 | Thêm test_integration.py, integration.test.mjs, cập nhật trial.test.mjs và package.json. 61 test backend, 5 Forecast, 11 runner, 19 frontend, build và 1 test cluster đạt. Dừng 1112cbca, khôi phục HPA CPU, chạy 69dffaf1 đạt SLO và đối chiếu Lịch sử. Xem dashboard/docs/phase8-integration.md. | React trong jsdom, chưa kiểm tra trình duyệt thật. Mô phỏng 3 lỗi cách ly. Vite cảnh báo kích thước gói. Dừng trước 8.3. |
+| 15/12/2026 | 8.3 | Benchmark 8f9f8431 đủ 27/27 lượt, tất cả đạt SLO, không thử lại. Đối chiếu summary k6 và chi phí CSV, trung vị chín nhóm, chín báo cáo CSV/JSON/PDF. Lưu tài liệu phase8-benchmark-verification.md, verify.py, audit.json và ZIP nguồn tại dashboard/docs/evidence/phase83. 108 SHA-256 khớp, ZIP và phần đầu/cuối PDF hợp lệ. git diff --check đạt. | RPS rẻ nhất trong bộ tải này, tiết kiệm 4,55–23,33% so với CPU. Chưa kiểm tra bố cục PDF hay trình duyệt thật. Sau chạy còn Forecast, app 1/1 Ready. Dừng trước 8.4. |

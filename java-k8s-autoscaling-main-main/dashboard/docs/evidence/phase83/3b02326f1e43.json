@@ -1,0 +1,860 @@
+{
+  "version": 1,
+  "generated_at": "2026-12-15T10:14:44.315412+00:00",
+  "scope": "3b02326f1e43",
+  "limitations": [
+    "Chỉ tính lượt hợp lệ, kể cả lượt trượt SLO. Loại lượt bị thay thế, bị hủy hoặc thiếu kết quả.",
+    "Chi phí USD ước tính từ replica mong muốn và tài nguyên yêu cầu. Chưa gồm hạ tầng, mạng và lưu trữ.",
+    "CPU và RAM là mẫu Prometheus. Các đỉnh giữa hai mốc có thể bị bỏ sót. Ô trống hoặc N/A biểu thị thiếu dữ liệu.",
+    "Chỉ so sánh trong cùng bộ tải. Xếp hạng theo chi phí rồi P95 trung vị khi đủ lượt và mọi lượt đạt SLO."
+  ],
+  "comparisons": [
+    {
+      "id": "3b02326f1e43",
+      "groups": [
+        "123ccf621eed",
+        "5e77de00835d",
+        "b220c454d79e"
+      ],
+      "required": 3,
+      "status": "ready",
+      "missing": [],
+      "cpu_ms": 100,
+      "seconds": 140,
+      "slo": {
+        "latencyMs": 500,
+        "errorRate": 0.01,
+        "violationRate": 0.05
+      }
+    }
+  ],
+  "groups": [
+    {
+      "group": "123ccf621eed",
+      "source": "benchmark",
+      "campaign": "8f9f8431d8f2490a922a4bbf81057fdb",
+      "policy": "cpu",
+      "profile": "ramp",
+      "extended": false,
+      "valid": 3,
+      "passed": 3,
+      "http_error_rate": 0.0,
+      "latency_p95_ms": 105.06521,
+      "slo_violation_rate": 0.0,
+      "estimated_resource_cost": 0.00075,
+      "resource_runs": 3,
+      "cpu_m": 776.831797086639,
+      "ram_mib": 520.2494419642857,
+      "replicas_avg": 2.142857142857143,
+      "replicas_peak": 5.0,
+      "pod_minutes": 5.0,
+      "rank": 2,
+      "saving_pct": 0.0,
+      "comparison": "3b02326f1e43"
+    },
+    {
+      "group": "5e77de00835d",
+      "source": "benchmark",
+      "campaign": "8f9f8431d8f2490a922a4bbf81057fdb",
+      "policy": "forecast",
+      "profile": "ramp",
+      "extended": false,
+      "valid": 3,
+      "passed": 3,
+      "http_error_rate": 0.0,
+      "latency_p95_ms": 106.6148,
+      "slo_violation_rate": 0.0,
+      "estimated_resource_cost": 0.0009500000000000001,
+      "resource_runs": 3,
+      "cpu_m": 758.484020181517,
+      "ram_mib": 635.6685267857143,
+      "replicas_avg": 2.7142857142857144,
+      "replicas_peak": 4.0,
+      "pod_minutes": 6.333333333333333,
+      "rank": 3,
+      "saving_pct": -26.666666666666682,
+      "comparison": "3b02326f1e43"
+    },
+    {
+      "group": "b220c454d79e",
+      "source": "benchmark",
+      "campaign": "8f9f8431d8f2490a922a4bbf81057fdb",
+      "policy": "requests",
+      "profile": "ramp",
+      "extended": false,
+      "valid": 3,
+      "passed": 3,
+      "http_error_rate": 0.0,
+      "latency_p95_ms": 104.9854,
+      "slo_violation_rate": 0.0,
+      "estimated_resource_cost": 0.000575,
+      "resource_runs": 3,
+      "cpu_m": 626.6300527141723,
+      "ram_mib": 472.59542410714283,
+      "replicas_avg": 1.6428571428571428,
+      "replicas_peak": 3.0,
+      "pod_minutes": 3.833333333333333,
+      "rank": 1,
+      "saving_pct": 23.333333333333336,
+      "comparison": "3b02326f1e43"
+    }
+  ],
+  "runs": [
+    {
+      "group": "5e77de00835d",
+      "load_start": "2026-12-15T08:19:32.341471+00:00",
+      "recovery_seconds": null,
+      "recovery_start_unix": null,
+      "recovery_end_unix": null,
+      "ready_delay_s": null,
+      "recovery_delay_s": null,
+      "recovery_reason": null,
+      "post_load_pod_minutes": null,
+      "post_load_cost_usd": null,
+      "load_end": "2026-12-15T08:21:52.644717+00:00",
+      "resource_start": "2026-12-15T15:19:32+07:00",
+      "resource_end": "2026-12-15T15:21:52+07:00",
+      "run_id": "714377649c074869977809af13caf32c",
+      "policy": "forecast",
+      "profile": "ramp",
+      "status": "passed",
+      "requests": 579,
+      "latency_p95_ms": 106.6148,
+      "http_error_rate": 0.0,
+      "slo_violation_rate": 0.0,
+      "replica_hours": 0.10555555555555556,
+      "estimated_resource_cost": 0.0009500000000000001,
+      "cpu_request_core_hours": 0.021111111111111112,
+      "memory_request_gib_hours": 0.02638888888888889,
+      "cost_assumptions": {
+        "cpu_price_per_core_hour": 0.04,
+        "memory_price_per_gib_hour": 0.004,
+        "cpu_request_cores": 0.2,
+        "memory_request_gib": 0.25
+      },
+      "slo_met": {
+        "latency": true,
+        "errors": true,
+        "violations": true
+      },
+      "plan": {
+        "version": 1,
+        "policy": "forecast",
+        "profile": "ramp",
+        "settings": {
+          "min": 1,
+          "max": 5,
+          "target": 2.0,
+          "up": null,
+          "down": 60,
+          "samples": 6,
+          "horizon": 30
+        },
+        "cpuMillis": 100,
+        "scenario": {
+          "executor": "ramping-arrival-rate",
+          "startRate": 2,
+          "timeUnit": "1s",
+          "stages": [
+            {
+              "duration": "20s",
+              "target": 2
+            },
+            {
+              "duration": "60s",
+              "target": 6
+            },
+            {
+              "duration": "30s",
+              "target": 6
+            },
+            {
+              "duration": "30s",
+              "target": 2
+            }
+          ],
+          "preAllocatedVUs": 100,
+          "maxVUs": 300
+        },
+        "recoverySeconds": null,
+        "slo": {
+          "latencyMs": 500,
+          "errorRate": 0.01,
+          "violationRate": 0.05
+        }
+      }
+    },
+    {
+      "group": "b220c454d79e",
+      "load_start": "2026-12-15T08:07:12.498730+00:00",
+      "recovery_seconds": null,
+      "recovery_start_unix": null,
+      "recovery_end_unix": null,
+      "ready_delay_s": null,
+      "recovery_delay_s": null,
+      "recovery_reason": null,
+      "post_load_pod_minutes": null,
+      "post_load_cost_usd": null,
+      "load_end": "2026-12-15T08:09:32.951098+00:00",
+      "resource_start": "2026-12-15T15:07:12+07:00",
+      "resource_end": "2026-12-15T15:09:32+07:00",
+      "run_id": "caffa9804de84ebfaf5595ad6a50efce",
+      "policy": "requests",
+      "profile": "ramp",
+      "status": "passed",
+      "requests": 579,
+      "latency_p95_ms": 104.40352,
+      "http_error_rate": 0.0,
+      "slo_violation_rate": 0.0,
+      "replica_hours": 0.06944444444444445,
+      "estimated_resource_cost": 0.000625,
+      "cpu_request_core_hours": 0.01388888888888889,
+      "memory_request_gib_hours": 0.017361111111111112,
+      "cost_assumptions": {
+        "cpu_price_per_core_hour": 0.04,
+        "memory_price_per_gib_hour": 0.004,
+        "cpu_request_cores": 0.2,
+        "memory_request_gib": 0.25
+      },
+      "slo_met": {
+        "latency": true,
+        "errors": true,
+        "violations": true
+      },
+      "plan": {
+        "version": 1,
+        "policy": "requests",
+        "profile": "ramp",
+        "settings": {
+          "min": 1,
+          "max": 5,
+          "target": 2.0,
+          "up": 0,
+          "down": 60,
+          "samples": null,
+          "horizon": null
+        },
+        "cpuMillis": 100,
+        "scenario": {
+          "executor": "ramping-arrival-rate",
+          "startRate": 2,
+          "timeUnit": "1s",
+          "stages": [
+            {
+              "duration": "20s",
+              "target": 2
+            },
+            {
+              "duration": "60s",
+              "target": 6
+            },
+            {
+              "duration": "30s",
+              "target": 6
+            },
+            {
+              "duration": "30s",
+              "target": 2
+            }
+          ],
+          "preAllocatedVUs": 100,
+          "maxVUs": 300
+        },
+        "recoverySeconds": null,
+        "slo": {
+          "latencyMs": 500,
+          "errorRate": 0.01,
+          "violationRate": 0.05
+        }
+      }
+    },
+    {
+      "group": "123ccf621eed",
+      "load_start": "2026-12-15T07:55:24.921577+00:00",
+      "recovery_seconds": null,
+      "recovery_start_unix": null,
+      "recovery_end_unix": null,
+      "ready_delay_s": null,
+      "recovery_delay_s": null,
+      "recovery_reason": null,
+      "post_load_pod_minutes": null,
+      "post_load_cost_usd": null,
+      "load_end": "2026-12-15T07:57:45.218395+00:00",
+      "resource_start": "2026-12-15T14:55:24+07:00",
+      "resource_end": "2026-12-15T14:57:44+07:00",
+      "run_id": "451983813489492fb4f10f049ad5b792",
+      "policy": "cpu",
+      "profile": "ramp",
+      "status": "passed",
+      "requests": 579,
+      "latency_p95_ms": 105.06521,
+      "http_error_rate": 0.0,
+      "slo_violation_rate": 0.0,
+      "replica_hours": 0.07222222222222222,
+      "estimated_resource_cost": 0.00065,
+      "cpu_request_core_hours": 0.014444444444444444,
+      "memory_request_gib_hours": 0.018055555555555554,
+      "cost_assumptions": {
+        "cpu_price_per_core_hour": 0.04,
+        "memory_price_per_gib_hour": 0.004,
+        "cpu_request_cores": 0.2,
+        "memory_request_gib": 0.25
+      },
+      "slo_met": {
+        "latency": true,
+        "errors": true,
+        "violations": true
+      },
+      "plan": {
+        "version": 1,
+        "policy": "cpu",
+        "profile": "ramp",
+        "settings": {
+          "min": 1,
+          "max": 5,
+          "target": 70.0,
+          "up": 30,
+          "down": 60,
+          "samples": null,
+          "horizon": null
+        },
+        "cpuMillis": 100,
+        "scenario": {
+          "executor": "ramping-arrival-rate",
+          "startRate": 2,
+          "timeUnit": "1s",
+          "stages": [
+            {
+              "duration": "20s",
+              "target": 2
+            },
+            {
+              "duration": "60s",
+              "target": 6
+            },
+            {
+              "duration": "30s",
+              "target": 6
+            },
+            {
+              "duration": "30s",
+              "target": 2
+            }
+          ],
+          "preAllocatedVUs": 100,
+          "maxVUs": 300
+        },
+        "recoverySeconds": null,
+        "slo": {
+          "latencyMs": 500,
+          "errorRate": 0.01,
+          "violationRate": 0.05
+        }
+      }
+    },
+    {
+      "group": "5e77de00835d",
+      "load_start": "2026-12-15T07:42:58.790035+00:00",
+      "recovery_seconds": null,
+      "recovery_start_unix": null,
+      "recovery_end_unix": null,
+      "ready_delay_s": null,
+      "recovery_delay_s": null,
+      "recovery_reason": null,
+      "post_load_pod_minutes": null,
+      "post_load_cost_usd": null,
+      "load_end": "2026-12-15T07:45:19.092961+00:00",
+      "resource_start": "2026-12-15T14:42:58+07:00",
+      "resource_end": "2026-12-15T14:45:18+07:00",
+      "run_id": "d541c38a01ee4007bddd75be5dbfc1e5",
+      "policy": "forecast",
+      "profile": "ramp",
+      "status": "passed",
+      "requests": 579,
+      "latency_p95_ms": 106.69296,
+      "http_error_rate": 0.0,
+      "slo_violation_rate": 0.0,
+      "replica_hours": 0.09722222222222222,
+      "estimated_resource_cost": 0.0008750000000000001,
+      "cpu_request_core_hours": 0.019444444444444445,
+      "memory_request_gib_hours": 0.024305555555555556,
+      "cost_assumptions": {
+        "cpu_price_per_core_hour": 0.04,
+        "memory_price_per_gib_hour": 0.004,
+        "cpu_request_cores": 0.2,
+        "memory_request_gib": 0.25
+      },
+      "slo_met": {
+        "latency": true,
+        "errors": true,
+        "violations": true
+      },
+      "plan": {
+        "version": 1,
+        "policy": "forecast",
+        "profile": "ramp",
+        "settings": {
+          "min": 1,
+          "max": 5,
+          "target": 2.0,
+          "up": null,
+          "down": 60,
+          "samples": 6,
+          "horizon": 30
+        },
+        "cpuMillis": 100,
+        "scenario": {
+          "executor": "ramping-arrival-rate",
+          "startRate": 2,
+          "timeUnit": "1s",
+          "stages": [
+            {
+              "duration": "20s",
+              "target": 2
+            },
+            {
+              "duration": "60s",
+              "target": 6
+            },
+            {
+              "duration": "30s",
+              "target": 6
+            },
+            {
+              "duration": "30s",
+              "target": 2
+            }
+          ],
+          "preAllocatedVUs": 100,
+          "maxVUs": 300
+        },
+        "recoverySeconds": null,
+        "slo": {
+          "latencyMs": 500,
+          "errorRate": 0.01,
+          "violationRate": 0.05
+        }
+      }
+    },
+    {
+      "group": "b220c454d79e",
+      "load_start": "2026-12-15T07:30:39.035642+00:00",
+      "recovery_seconds": null,
+      "recovery_start_unix": null,
+      "recovery_end_unix": null,
+      "ready_delay_s": null,
+      "recovery_delay_s": null,
+      "recovery_reason": null,
+      "post_load_pod_minutes": null,
+      "post_load_cost_usd": null,
+      "load_end": "2026-12-15T07:32:59.302282+00:00",
+      "resource_start": "2026-12-15T14:30:39+07:00",
+      "resource_end": "2026-12-15T14:32:59+07:00",
+      "run_id": "6e3a1cf00e9241b19f3551802acfc676",
+      "policy": "requests",
+      "profile": "ramp",
+      "status": "passed",
+      "requests": 579,
+      "latency_p95_ms": 104.9854,
+      "http_error_rate": 0.0,
+      "slo_violation_rate": 0.0,
+      "replica_hours": 0.06388888888888888,
+      "estimated_resource_cost": 0.000575,
+      "cpu_request_core_hours": 0.012777777777777777,
+      "memory_request_gib_hours": 0.01597222222222222,
+      "cost_assumptions": {
+        "cpu_price_per_core_hour": 0.04,
+        "memory_price_per_gib_hour": 0.004,
+        "cpu_request_cores": 0.2,
+        "memory_request_gib": 0.25
+      },
+      "slo_met": {
+        "latency": true,
+        "errors": true,
+        "violations": true
+      },
+      "plan": {
+        "version": 1,
+        "policy": "requests",
+        "profile": "ramp",
+        "settings": {
+          "min": 1,
+          "max": 5,
+          "target": 2.0,
+          "up": 0,
+          "down": 60,
+          "samples": null,
+          "horizon": null
+        },
+        "cpuMillis": 100,
+        "scenario": {
+          "executor": "ramping-arrival-rate",
+          "startRate": 2,
+          "timeUnit": "1s",
+          "stages": [
+            {
+              "duration": "20s",
+              "target": 2
+            },
+            {
+              "duration": "60s",
+              "target": 6
+            },
+            {
+              "duration": "30s",
+              "target": 6
+            },
+            {
+              "duration": "30s",
+              "target": 2
+            }
+          ],
+          "preAllocatedVUs": 100,
+          "maxVUs": 300
+        },
+        "recoverySeconds": null,
+        "slo": {
+          "latencyMs": 500,
+          "errorRate": 0.01,
+          "violationRate": 0.05
+        }
+      }
+    },
+    {
+      "group": "123ccf621eed",
+      "load_start": "2026-12-15T07:18:50.319148+00:00",
+      "recovery_seconds": null,
+      "recovery_start_unix": null,
+      "recovery_end_unix": null,
+      "ready_delay_s": null,
+      "recovery_delay_s": null,
+      "recovery_reason": null,
+      "post_load_pod_minutes": null,
+      "post_load_cost_usd": null,
+      "load_end": "2026-12-15T07:21:10.763956+00:00",
+      "resource_start": "2026-12-15T14:18:50+07:00",
+      "resource_end": "2026-12-15T14:21:10+07:00",
+      "run_id": "0849785c8d7946eaaf87b2a20f30f88a",
+      "policy": "cpu",
+      "profile": "ramp",
+      "status": "passed",
+      "requests": 579,
+      "latency_p95_ms": 104.95158,
+      "http_error_rate": 0.0,
+      "slo_violation_rate": 0.0,
+      "replica_hours": 0.08333333333333333,
+      "estimated_resource_cost": 0.00075,
+      "cpu_request_core_hours": 0.016666666666666666,
+      "memory_request_gib_hours": 0.020833333333333332,
+      "cost_assumptions": {
+        "cpu_price_per_core_hour": 0.04,
+        "memory_price_per_gib_hour": 0.004,
+        "cpu_request_cores": 0.2,
+        "memory_request_gib": 0.25
+      },
+      "slo_met": {
+        "latency": true,
+        "errors": true,
+        "violations": true
+      },
+      "plan": {
+        "version": 1,
+        "policy": "cpu",
+        "profile": "ramp",
+        "settings": {
+          "min": 1,
+          "max": 5,
+          "target": 70.0,
+          "up": 30,
+          "down": 60,
+          "samples": null,
+          "horizon": null
+        },
+        "cpuMillis": 100,
+        "scenario": {
+          "executor": "ramping-arrival-rate",
+          "startRate": 2,
+          "timeUnit": "1s",
+          "stages": [
+            {
+              "duration": "20s",
+              "target": 2
+            },
+            {
+              "duration": "60s",
+              "target": 6
+            },
+            {
+              "duration": "30s",
+              "target": 6
+            },
+            {
+              "duration": "30s",
+              "target": 2
+            }
+          ],
+          "preAllocatedVUs": 100,
+          "maxVUs": 300
+        },
+        "recoverySeconds": null,
+        "slo": {
+          "latencyMs": 500,
+          "errorRate": 0.01,
+          "violationRate": 0.05
+        }
+      }
+    },
+    {
+      "group": "5e77de00835d",
+      "load_start": "2026-12-15T07:06:23.645988+00:00",
+      "recovery_seconds": null,
+      "recovery_start_unix": null,
+      "recovery_end_unix": null,
+      "ready_delay_s": null,
+      "recovery_delay_s": null,
+      "recovery_reason": null,
+      "post_load_pod_minutes": null,
+      "post_load_cost_usd": null,
+      "load_end": "2026-12-15T07:08:43.926460+00:00",
+      "resource_start": "2026-12-15T14:06:23+07:00",
+      "resource_end": "2026-12-15T14:08:43+07:00",
+      "run_id": "153a0c0aa83247d587729f6870a0fc71",
+      "policy": "forecast",
+      "profile": "ramp",
+      "status": "passed",
+      "requests": 579,
+      "latency_p95_ms": 105.79874000000001,
+      "http_error_rate": 0.0,
+      "slo_violation_rate": 0.0,
+      "replica_hours": 0.10555555555555556,
+      "estimated_resource_cost": 0.0009500000000000001,
+      "cpu_request_core_hours": 0.021111111111111112,
+      "memory_request_gib_hours": 0.02638888888888889,
+      "cost_assumptions": {
+        "cpu_price_per_core_hour": 0.04,
+        "memory_price_per_gib_hour": 0.004,
+        "cpu_request_cores": 0.2,
+        "memory_request_gib": 0.25
+      },
+      "slo_met": {
+        "latency": true,
+        "errors": true,
+        "violations": true
+      },
+      "plan": {
+        "version": 1,
+        "policy": "forecast",
+        "profile": "ramp",
+        "settings": {
+          "min": 1,
+          "max": 5,
+          "target": 2.0,
+          "up": null,
+          "down": 60,
+          "samples": 6,
+          "horizon": 30
+        },
+        "cpuMillis": 100,
+        "scenario": {
+          "executor": "ramping-arrival-rate",
+          "startRate": 2,
+          "timeUnit": "1s",
+          "stages": [
+            {
+              "duration": "20s",
+              "target": 2
+            },
+            {
+              "duration": "60s",
+              "target": 6
+            },
+            {
+              "duration": "30s",
+              "target": 6
+            },
+            {
+              "duration": "30s",
+              "target": 2
+            }
+          ],
+          "preAllocatedVUs": 100,
+          "maxVUs": 300
+        },
+        "recoverySeconds": null,
+        "slo": {
+          "latencyMs": 500,
+          "errorRate": 0.01,
+          "violationRate": 0.05
+        }
+      }
+    },
+    {
+      "group": "b220c454d79e",
+      "load_start": "2026-12-15T06:54:08.761972+00:00",
+      "recovery_seconds": null,
+      "recovery_start_unix": null,
+      "recovery_end_unix": null,
+      "ready_delay_s": null,
+      "recovery_delay_s": null,
+      "recovery_reason": null,
+      "post_load_pod_minutes": null,
+      "post_load_cost_usd": null,
+      "load_end": "2026-12-15T06:56:29.203054+00:00",
+      "resource_start": "2026-12-15T13:54:08+07:00",
+      "resource_end": "2026-12-15T13:56:28+07:00",
+      "run_id": "62bc7af42d7b4f148f0193435a658c93",
+      "policy": "requests",
+      "profile": "ramp",
+      "status": "passed",
+      "requests": 579,
+      "latency_p95_ms": 106.59226,
+      "http_error_rate": 0.0,
+      "slo_violation_rate": 0.0,
+      "replica_hours": 0.06388888888888888,
+      "estimated_resource_cost": 0.000575,
+      "cpu_request_core_hours": 0.012777777777777777,
+      "memory_request_gib_hours": 0.01597222222222222,
+      "cost_assumptions": {
+        "cpu_price_per_core_hour": 0.04,
+        "memory_price_per_gib_hour": 0.004,
+        "cpu_request_cores": 0.2,
+        "memory_request_gib": 0.25
+      },
+      "slo_met": {
+        "latency": true,
+        "errors": true,
+        "violations": true
+      },
+      "plan": {
+        "version": 1,
+        "policy": "requests",
+        "profile": "ramp",
+        "settings": {
+          "min": 1,
+          "max": 5,
+          "target": 2.0,
+          "up": 0,
+          "down": 60,
+          "samples": null,
+          "horizon": null
+        },
+        "cpuMillis": 100,
+        "scenario": {
+          "executor": "ramping-arrival-rate",
+          "startRate": 2,
+          "timeUnit": "1s",
+          "stages": [
+            {
+              "duration": "20s",
+              "target": 2
+            },
+            {
+              "duration": "60s",
+              "target": 6
+            },
+            {
+              "duration": "30s",
+              "target": 6
+            },
+            {
+              "duration": "30s",
+              "target": 2
+            }
+          ],
+          "preAllocatedVUs": 100,
+          "maxVUs": 300
+        },
+        "recoverySeconds": null,
+        "slo": {
+          "latencyMs": 500,
+          "errorRate": 0.01,
+          "violationRate": 0.05
+        }
+      }
+    },
+    {
+      "group": "123ccf621eed",
+      "load_start": "2026-12-15T06:42:20.950369+00:00",
+      "recovery_seconds": null,
+      "recovery_start_unix": null,
+      "recovery_end_unix": null,
+      "ready_delay_s": null,
+      "recovery_delay_s": null,
+      "recovery_reason": null,
+      "post_load_pod_minutes": null,
+      "post_load_cost_usd": null,
+      "load_end": "2026-12-15T06:44:41.298623+00:00",
+      "resource_start": "2026-12-15T13:42:20+07:00",
+      "resource_end": "2026-12-15T13:44:40+07:00",
+      "run_id": "f9d2da722d364ebc9e3d48c457b07d9a",
+      "policy": "cpu",
+      "profile": "ramp",
+      "status": "passed",
+      "requests": 579,
+      "latency_p95_ms": 105.68644,
+      "http_error_rate": 0.0,
+      "slo_violation_rate": 0.0,
+      "replica_hours": 0.08333333333333333,
+      "estimated_resource_cost": 0.00075,
+      "cpu_request_core_hours": 0.016666666666666666,
+      "memory_request_gib_hours": 0.020833333333333332,
+      "cost_assumptions": {
+        "cpu_price_per_core_hour": 0.04,
+        "memory_price_per_gib_hour": 0.004,
+        "cpu_request_cores": 0.2,
+        "memory_request_gib": 0.25
+      },
+      "slo_met": {
+        "latency": true,
+        "errors": true,
+        "violations": true
+      },
+      "plan": {
+        "version": 1,
+        "policy": "cpu",
+        "profile": "ramp",
+        "settings": {
+          "min": 1,
+          "max": 5,
+          "target": 70.0,
+          "up": 30,
+          "down": 60,
+          "samples": null,
+          "horizon": null
+        },
+        "cpuMillis": 100,
+        "scenario": {
+          "executor": "ramping-arrival-rate",
+          "startRate": 2,
+          "timeUnit": "1s",
+          "stages": [
+            {
+              "duration": "20s",
+              "target": 2
+            },
+            {
+              "duration": "60s",
+              "target": 6
+            },
+            {
+              "duration": "30s",
+              "target": 6
+            },
+            {
+              "duration": "30s",
+              "target": 2
+            }
+          ],
+          "preAllocatedVUs": 100,
+          "maxVUs": 300
+        },
+        "recoverySeconds": null,
+        "slo": {
+          "latencyMs": 500,
+          "errorRate": 0.01,
+          "violationRate": 0.05
+        }
+      }
+    }
+  ]
+}

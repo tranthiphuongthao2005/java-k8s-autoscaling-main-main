@@ -1,0 +1,896 @@
+{
+  "version": 1,
+  "generated_at": "2026-12-15T10:14:43.513772+00:00",
+  "scope": "005a8050bf47",
+  "limitations": [
+    "Chỉ tính lượt hợp lệ, kể cả lượt trượt SLO. Loại lượt bị thay thế, bị hủy hoặc thiếu kết quả.",
+    "Chi phí USD ước tính từ replica mong muốn và tài nguyên yêu cầu. Chưa gồm hạ tầng, mạng và lưu trữ.",
+    "CPU và RAM là mẫu Prometheus. Các đỉnh giữa hai mốc có thể bị bỏ sót. Ô trống hoặc N/A biểu thị thiếu dữ liệu.",
+    "Chỉ so sánh trong cùng bộ tải. Xếp hạng theo chi phí rồi P95 trung vị khi đủ lượt và mọi lượt đạt SLO."
+  ],
+  "comparisons": [
+    {
+      "id": "005a8050bf47",
+      "groups": [
+        "5dba5ca4a74e",
+        "f18d1092ba27",
+        "1ff4e9035a66"
+      ],
+      "required": 3,
+      "status": "ready",
+      "missing": [],
+      "cpu_ms": 100,
+      "seconds": 140,
+      "slo": {
+        "latencyMs": 500,
+        "errorRate": 0.01,
+        "violationRate": 0.05
+      }
+    }
+  ],
+  "groups": [
+    {
+      "group": "5dba5ca4a74e",
+      "source": "benchmark",
+      "campaign": "8f9f8431d8f2490a922a4bbf81057fdb",
+      "policy": "cpu",
+      "profile": "burst",
+      "extended": false,
+      "valid": 3,
+      "passed": 3,
+      "http_error_rate": 0.0,
+      "latency_p95_ms": 106.68596000000001,
+      "slo_violation_rate": 0.0,
+      "estimated_resource_cost": 0.000825,
+      "resource_runs": 3,
+      "cpu_m": 1231.9026587770893,
+      "ram_mib": 592.12890625,
+      "replicas_avg": 2.357142857142857,
+      "replicas_peak": 5.0,
+      "pod_minutes": 5.5,
+      "rank": 2,
+      "saving_pct": 0.0,
+      "comparison": "005a8050bf47"
+    },
+    {
+      "group": "f18d1092ba27",
+      "source": "benchmark",
+      "campaign": "8f9f8431d8f2490a922a4bbf81057fdb",
+      "policy": "forecast",
+      "profile": "burst",
+      "extended": false,
+      "valid": 3,
+      "passed": 3,
+      "http_error_rate": 0.0,
+      "latency_p95_ms": 106.79238,
+      "slo_violation_rate": 0.0,
+      "estimated_resource_cost": 0.001,
+      "resource_runs": 3,
+      "cpu_m": 1030.6063796587816,
+      "ram_mib": 736.0139508928571,
+      "replicas_avg": 2.857142857142857,
+      "replicas_peak": 5.0,
+      "pod_minutes": 6.666666666666666,
+      "rank": 3,
+      "saving_pct": -21.212121212121215,
+      "comparison": "005a8050bf47"
+    },
+    {
+      "group": "1ff4e9035a66",
+      "source": "benchmark",
+      "campaign": "8f9f8431d8f2490a922a4bbf81057fdb",
+      "policy": "requests",
+      "profile": "burst",
+      "extended": false,
+      "valid": 3,
+      "passed": 3,
+      "http_error_rate": 0.0,
+      "latency_p95_ms": 104.74751,
+      "slo_violation_rate": 0.0,
+      "estimated_resource_cost": 0.0007,
+      "resource_runs": 3,
+      "cpu_m": 621.5096556272109,
+      "ram_mib": 487.7505580357143,
+      "replicas_avg": 2.0,
+      "replicas_peak": 3.0,
+      "pod_minutes": 4.666666666666667,
+      "rank": 1,
+      "saving_pct": 15.151515151515152,
+      "comparison": "005a8050bf47"
+    }
+  ],
+  "runs": [
+    {
+      "group": "f18d1092ba27",
+      "load_start": "2026-12-15T08:11:01.979102+00:00",
+      "recovery_seconds": null,
+      "recovery_start_unix": null,
+      "recovery_end_unix": null,
+      "ready_delay_s": null,
+      "recovery_delay_s": null,
+      "recovery_reason": null,
+      "post_load_pod_minutes": null,
+      "post_load_cost_usd": null,
+      "load_end": "2026-12-15T08:13:22.359177+00:00",
+      "resource_start": "2026-12-15T15:11:01+07:00",
+      "resource_end": "2026-12-15T15:13:21+07:00",
+      "run_id": "323763819cb94c429333169e9dc4c83c",
+      "policy": "forecast",
+      "profile": "burst",
+      "status": "passed",
+      "requests": 559,
+      "latency_p95_ms": 106.79238,
+      "http_error_rate": 0.0,
+      "slo_violation_rate": 0.0,
+      "replica_hours": 0.1111111111111111,
+      "estimated_resource_cost": 0.001,
+      "cpu_request_core_hours": 0.022222222222222223,
+      "memory_request_gib_hours": 0.027777777777777776,
+      "cost_assumptions": {
+        "cpu_price_per_core_hour": 0.04,
+        "memory_price_per_gib_hour": 0.004,
+        "cpu_request_cores": 0.2,
+        "memory_request_gib": 0.25
+      },
+      "slo_met": {
+        "latency": true,
+        "errors": true,
+        "violations": true
+      },
+      "plan": {
+        "version": 1,
+        "policy": "forecast",
+        "profile": "burst",
+        "settings": {
+          "min": 1,
+          "max": 5,
+          "target": 2.0,
+          "up": null,
+          "down": 60,
+          "samples": 6,
+          "horizon": 30
+        },
+        "cpuMillis": 100,
+        "scenario": {
+          "executor": "ramping-arrival-rate",
+          "startRate": 2,
+          "timeUnit": "1s",
+          "stages": [
+            {
+              "duration": "30s",
+              "target": 2
+            },
+            {
+              "duration": "10s",
+              "target": 6
+            },
+            {
+              "duration": "60s",
+              "target": 6
+            },
+            {
+              "duration": "10s",
+              "target": 2
+            },
+            {
+              "duration": "30s",
+              "target": 2
+            }
+          ],
+          "preAllocatedVUs": 100,
+          "maxVUs": 300
+        },
+        "recoverySeconds": null,
+        "slo": {
+          "latencyMs": 500,
+          "errorRate": 0.01,
+          "violationRate": 0.05
+        }
+      }
+    },
+    {
+      "group": "1ff4e9035a66",
+      "load_start": "2026-12-15T07:59:24.376389+00:00",
+      "recovery_seconds": null,
+      "recovery_start_unix": null,
+      "recovery_end_unix": null,
+      "ready_delay_s": null,
+      "recovery_delay_s": null,
+      "recovery_reason": null,
+      "post_load_pod_minutes": null,
+      "post_load_cost_usd": null,
+      "load_end": "2026-12-15T08:01:44.590587+00:00",
+      "resource_start": "2026-12-15T14:59:24+07:00",
+      "resource_end": "2026-12-15T15:01:44+07:00",
+      "run_id": "5548da7974e54168ade745280c421e14",
+      "policy": "requests",
+      "profile": "burst",
+      "status": "passed",
+      "requests": 559,
+      "latency_p95_ms": 103.98955000000001,
+      "http_error_rate": 0.0,
+      "slo_violation_rate": 0.0,
+      "replica_hours": 0.075,
+      "estimated_resource_cost": 0.0006749999999999999,
+      "cpu_request_core_hours": 0.015,
+      "memory_request_gib_hours": 0.01875,
+      "cost_assumptions": {
+        "cpu_price_per_core_hour": 0.04,
+        "memory_price_per_gib_hour": 0.004,
+        "cpu_request_cores": 0.2,
+        "memory_request_gib": 0.25
+      },
+      "slo_met": {
+        "latency": true,
+        "errors": true,
+        "violations": true
+      },
+      "plan": {
+        "version": 1,
+        "policy": "requests",
+        "profile": "burst",
+        "settings": {
+          "min": 1,
+          "max": 5,
+          "target": 2.0,
+          "up": 0,
+          "down": 60,
+          "samples": null,
+          "horizon": null
+        },
+        "cpuMillis": 100,
+        "scenario": {
+          "executor": "ramping-arrival-rate",
+          "startRate": 2,
+          "timeUnit": "1s",
+          "stages": [
+            {
+              "duration": "30s",
+              "target": 2
+            },
+            {
+              "duration": "10s",
+              "target": 6
+            },
+            {
+              "duration": "60s",
+              "target": 6
+            },
+            {
+              "duration": "10s",
+              "target": 2
+            },
+            {
+              "duration": "30s",
+              "target": 2
+            }
+          ],
+          "preAllocatedVUs": 100,
+          "maxVUs": 300
+        },
+        "recoverySeconds": null,
+        "slo": {
+          "latencyMs": 500,
+          "errorRate": 0.01,
+          "violationRate": 0.05
+        }
+      }
+    },
+    {
+      "group": "5dba5ca4a74e",
+      "load_start": "2026-12-15T07:47:25.514289+00:00",
+      "recovery_seconds": null,
+      "recovery_start_unix": null,
+      "recovery_end_unix": null,
+      "ready_delay_s": null,
+      "recovery_delay_s": null,
+      "recovery_reason": null,
+      "post_load_pod_minutes": null,
+      "post_load_cost_usd": null,
+      "load_end": "2026-12-15T07:49:45.844096+00:00",
+      "resource_start": "2026-12-15T14:47:25+07:00",
+      "resource_end": "2026-12-15T14:49:45+07:00",
+      "run_id": "16d835b3fbf042adb1fbb75a7256c6a9",
+      "policy": "cpu",
+      "profile": "burst",
+      "status": "passed",
+      "requests": 559,
+      "latency_p95_ms": 105.85094000000001,
+      "http_error_rate": 0.0,
+      "slo_violation_rate": 0.0,
+      "replica_hours": 0.08055555555555556,
+      "estimated_resource_cost": 0.0007250000000000002,
+      "cpu_request_core_hours": 0.016111111111111114,
+      "memory_request_gib_hours": 0.02013888888888889,
+      "cost_assumptions": {
+        "cpu_price_per_core_hour": 0.04,
+        "memory_price_per_gib_hour": 0.004,
+        "cpu_request_cores": 0.2,
+        "memory_request_gib": 0.25
+      },
+      "slo_met": {
+        "latency": true,
+        "errors": true,
+        "violations": true
+      },
+      "plan": {
+        "version": 1,
+        "policy": "cpu",
+        "profile": "burst",
+        "settings": {
+          "min": 1,
+          "max": 5,
+          "target": 70.0,
+          "up": 30,
+          "down": 60,
+          "samples": null,
+          "horizon": null
+        },
+        "cpuMillis": 100,
+        "scenario": {
+          "executor": "ramping-arrival-rate",
+          "startRate": 2,
+          "timeUnit": "1s",
+          "stages": [
+            {
+              "duration": "30s",
+              "target": 2
+            },
+            {
+              "duration": "10s",
+              "target": 6
+            },
+            {
+              "duration": "60s",
+              "target": 6
+            },
+            {
+              "duration": "10s",
+              "target": 2
+            },
+            {
+              "duration": "30s",
+              "target": 2
+            }
+          ],
+          "preAllocatedVUs": 100,
+          "maxVUs": 300
+        },
+        "recoverySeconds": null,
+        "slo": {
+          "latencyMs": 500,
+          "errorRate": 0.01,
+          "violationRate": 0.05
+        }
+      }
+    },
+    {
+      "group": "f18d1092ba27",
+      "load_start": "2026-12-15T07:34:28.319773+00:00",
+      "recovery_seconds": null,
+      "recovery_start_unix": null,
+      "recovery_end_unix": null,
+      "ready_delay_s": null,
+      "recovery_delay_s": null,
+      "recovery_reason": null,
+      "post_load_pod_minutes": null,
+      "post_load_cost_usd": null,
+      "load_end": "2026-12-15T07:36:48.595551+00:00",
+      "resource_start": "2026-12-15T14:34:28+07:00",
+      "resource_end": "2026-12-15T14:36:48+07:00",
+      "run_id": "cbfd00904b9c4d37b6374bc8d535d527",
+      "policy": "forecast",
+      "profile": "burst",
+      "status": "passed",
+      "requests": 559,
+      "latency_p95_ms": 106.87416,
+      "http_error_rate": 0.0,
+      "slo_violation_rate": 0.0,
+      "replica_hours": 0.1111111111111111,
+      "estimated_resource_cost": 0.001,
+      "cpu_request_core_hours": 0.022222222222222223,
+      "memory_request_gib_hours": 0.027777777777777776,
+      "cost_assumptions": {
+        "cpu_price_per_core_hour": 0.04,
+        "memory_price_per_gib_hour": 0.004,
+        "cpu_request_cores": 0.2,
+        "memory_request_gib": 0.25
+      },
+      "slo_met": {
+        "latency": true,
+        "errors": true,
+        "violations": true
+      },
+      "plan": {
+        "version": 1,
+        "policy": "forecast",
+        "profile": "burst",
+        "settings": {
+          "min": 1,
+          "max": 5,
+          "target": 2.0,
+          "up": null,
+          "down": 60,
+          "samples": 6,
+          "horizon": 30
+        },
+        "cpuMillis": 100,
+        "scenario": {
+          "executor": "ramping-arrival-rate",
+          "startRate": 2,
+          "timeUnit": "1s",
+          "stages": [
+            {
+              "duration": "30s",
+              "target": 2
+            },
+            {
+              "duration": "10s",
+              "target": 6
+            },
+            {
+              "duration": "60s",
+              "target": 6
+            },
+            {
+              "duration": "10s",
+              "target": 2
+            },
+            {
+              "duration": "30s",
+              "target": 2
+            }
+          ],
+          "preAllocatedVUs": 100,
+          "maxVUs": 300
+        },
+        "recoverySeconds": null,
+        "slo": {
+          "latencyMs": 500,
+          "errorRate": 0.01,
+          "violationRate": 0.05
+        }
+      }
+    },
+    {
+      "group": "1ff4e9035a66",
+      "load_start": "2026-12-15T07:22:50.059590+00:00",
+      "recovery_seconds": null,
+      "recovery_start_unix": null,
+      "recovery_end_unix": null,
+      "ready_delay_s": null,
+      "recovery_delay_s": null,
+      "recovery_reason": null,
+      "post_load_pod_minutes": null,
+      "post_load_cost_usd": null,
+      "load_end": "2026-12-15T07:25:10.533720+00:00",
+      "resource_start": "2026-12-15T14:22:50+07:00",
+      "resource_end": "2026-12-15T14:25:10+07:00",
+      "run_id": "b7dfe36af8cc42f8851da5e88692c67c",
+      "policy": "requests",
+      "profile": "burst",
+      "status": "passed",
+      "requests": 559,
+      "latency_p95_ms": 104.99623000000001,
+      "http_error_rate": 0.0,
+      "slo_violation_rate": 0.0,
+      "replica_hours": 0.07777777777777778,
+      "estimated_resource_cost": 0.0007,
+      "cpu_request_core_hours": 0.015555555555555557,
+      "memory_request_gib_hours": 0.019444444444444445,
+      "cost_assumptions": {
+        "cpu_price_per_core_hour": 0.04,
+        "memory_price_per_gib_hour": 0.004,
+        "cpu_request_cores": 0.2,
+        "memory_request_gib": 0.25
+      },
+      "slo_met": {
+        "latency": true,
+        "errors": true,
+        "violations": true
+      },
+      "plan": {
+        "version": 1,
+        "policy": "requests",
+        "profile": "burst",
+        "settings": {
+          "min": 1,
+          "max": 5,
+          "target": 2.0,
+          "up": 0,
+          "down": 60,
+          "samples": null,
+          "horizon": null
+        },
+        "cpuMillis": 100,
+        "scenario": {
+          "executor": "ramping-arrival-rate",
+          "startRate": 2,
+          "timeUnit": "1s",
+          "stages": [
+            {
+              "duration": "30s",
+              "target": 2
+            },
+            {
+              "duration": "10s",
+              "target": 6
+            },
+            {
+              "duration": "60s",
+              "target": 6
+            },
+            {
+              "duration": "10s",
+              "target": 2
+            },
+            {
+              "duration": "30s",
+              "target": 2
+            }
+          ],
+          "preAllocatedVUs": 100,
+          "maxVUs": 300
+        },
+        "recoverySeconds": null,
+        "slo": {
+          "latencyMs": 500,
+          "errorRate": 0.01,
+          "violationRate": 0.05
+        }
+      }
+    },
+    {
+      "group": "5dba5ca4a74e",
+      "load_start": "2026-12-15T07:10:49.351220+00:00",
+      "recovery_seconds": null,
+      "recovery_start_unix": null,
+      "recovery_end_unix": null,
+      "ready_delay_s": null,
+      "recovery_delay_s": null,
+      "recovery_reason": null,
+      "post_load_pod_minutes": null,
+      "post_load_cost_usd": null,
+      "load_end": "2026-12-15T07:13:09.805832+00:00",
+      "resource_start": "2026-12-15T14:10:49+07:00",
+      "resource_end": "2026-12-15T14:13:09+07:00",
+      "run_id": "3ddce411d6be4e7eb2cde0ebf178223d",
+      "policy": "cpu",
+      "profile": "burst",
+      "status": "passed",
+      "requests": 559,
+      "latency_p95_ms": 106.68596000000001,
+      "http_error_rate": 0.0,
+      "slo_violation_rate": 0.0,
+      "replica_hours": 0.09166666666666666,
+      "estimated_resource_cost": 0.000825,
+      "cpu_request_core_hours": 0.018333333333333333,
+      "memory_request_gib_hours": 0.022916666666666665,
+      "cost_assumptions": {
+        "cpu_price_per_core_hour": 0.04,
+        "memory_price_per_gib_hour": 0.004,
+        "cpu_request_cores": 0.2,
+        "memory_request_gib": 0.25
+      },
+      "slo_met": {
+        "latency": true,
+        "errors": true,
+        "violations": true
+      },
+      "plan": {
+        "version": 1,
+        "policy": "cpu",
+        "profile": "burst",
+        "settings": {
+          "min": 1,
+          "max": 5,
+          "target": 70.0,
+          "up": 30,
+          "down": 60,
+          "samples": null,
+          "horizon": null
+        },
+        "cpuMillis": 100,
+        "scenario": {
+          "executor": "ramping-arrival-rate",
+          "startRate": 2,
+          "timeUnit": "1s",
+          "stages": [
+            {
+              "duration": "30s",
+              "target": 2
+            },
+            {
+              "duration": "10s",
+              "target": 6
+            },
+            {
+              "duration": "60s",
+              "target": 6
+            },
+            {
+              "duration": "10s",
+              "target": 2
+            },
+            {
+              "duration": "30s",
+              "target": 2
+            }
+          ],
+          "preAllocatedVUs": 100,
+          "maxVUs": 300
+        },
+        "recoverySeconds": null,
+        "slo": {
+          "latencyMs": 500,
+          "errorRate": 0.01,
+          "violationRate": 0.05
+        }
+      }
+    },
+    {
+      "group": "f18d1092ba27",
+      "load_start": "2026-12-15T06:57:53.121497+00:00",
+      "recovery_seconds": null,
+      "recovery_start_unix": null,
+      "recovery_end_unix": null,
+      "ready_delay_s": null,
+      "recovery_delay_s": null,
+      "recovery_reason": null,
+      "post_load_pod_minutes": null,
+      "post_load_cost_usd": null,
+      "load_end": "2026-12-15T07:00:13.329179+00:00",
+      "resource_start": "2026-12-15T13:57:53+07:00",
+      "resource_end": "2026-12-15T14:00:13+07:00",
+      "run_id": "8c71733a531745ecbd21432db51e6068",
+      "policy": "forecast",
+      "profile": "burst",
+      "status": "passed",
+      "requests": 559,
+      "latency_p95_ms": 106.68968000000001,
+      "http_error_rate": 0.0,
+      "slo_violation_rate": 0.0,
+      "replica_hours": 0.12777777777777777,
+      "estimated_resource_cost": 0.00115,
+      "cpu_request_core_hours": 0.025555555555555554,
+      "memory_request_gib_hours": 0.03194444444444444,
+      "cost_assumptions": {
+        "cpu_price_per_core_hour": 0.04,
+        "memory_price_per_gib_hour": 0.004,
+        "cpu_request_cores": 0.2,
+        "memory_request_gib": 0.25
+      },
+      "slo_met": {
+        "latency": true,
+        "errors": true,
+        "violations": true
+      },
+      "plan": {
+        "version": 1,
+        "policy": "forecast",
+        "profile": "burst",
+        "settings": {
+          "min": 1,
+          "max": 5,
+          "target": 2.0,
+          "up": null,
+          "down": 60,
+          "samples": 6,
+          "horizon": 30
+        },
+        "cpuMillis": 100,
+        "scenario": {
+          "executor": "ramping-arrival-rate",
+          "startRate": 2,
+          "timeUnit": "1s",
+          "stages": [
+            {
+              "duration": "30s",
+              "target": 2
+            },
+            {
+              "duration": "10s",
+              "target": 6
+            },
+            {
+              "duration": "60s",
+              "target": 6
+            },
+            {
+              "duration": "10s",
+              "target": 2
+            },
+            {
+              "duration": "30s",
+              "target": 2
+            }
+          ],
+          "preAllocatedVUs": 100,
+          "maxVUs": 300
+        },
+        "recoverySeconds": null,
+        "slo": {
+          "latencyMs": 500,
+          "errorRate": 0.01,
+          "violationRate": 0.05
+        }
+      }
+    },
+    {
+      "group": "1ff4e9035a66",
+      "load_start": "2026-12-15T06:46:19.624571+00:00",
+      "recovery_seconds": null,
+      "recovery_start_unix": null,
+      "recovery_end_unix": null,
+      "ready_delay_s": null,
+      "recovery_delay_s": null,
+      "recovery_reason": null,
+      "post_load_pod_minutes": null,
+      "post_load_cost_usd": null,
+      "load_end": "2026-12-15T06:48:39.937793+00:00",
+      "resource_start": "2026-12-15T13:46:19+07:00",
+      "resource_end": "2026-12-15T13:48:39+07:00",
+      "run_id": "72f0d9c676124b02af5dec3f828035a2",
+      "policy": "requests",
+      "profile": "burst",
+      "status": "passed",
+      "requests": 559,
+      "latency_p95_ms": 104.74751,
+      "http_error_rate": 0.0,
+      "slo_violation_rate": 0.0,
+      "replica_hours": 0.07777777777777778,
+      "estimated_resource_cost": 0.0007,
+      "cpu_request_core_hours": 0.015555555555555557,
+      "memory_request_gib_hours": 0.019444444444444445,
+      "cost_assumptions": {
+        "cpu_price_per_core_hour": 0.04,
+        "memory_price_per_gib_hour": 0.004,
+        "cpu_request_cores": 0.2,
+        "memory_request_gib": 0.25
+      },
+      "slo_met": {
+        "latency": true,
+        "errors": true,
+        "violations": true
+      },
+      "plan": {
+        "version": 1,
+        "policy": "requests",
+        "profile": "burst",
+        "settings": {
+          "min": 1,
+          "max": 5,
+          "target": 2.0,
+          "up": 0,
+          "down": 60,
+          "samples": null,
+          "horizon": null
+        },
+        "cpuMillis": 100,
+        "scenario": {
+          "executor": "ramping-arrival-rate",
+          "startRate": 2,
+          "timeUnit": "1s",
+          "stages": [
+            {
+              "duration": "30s",
+              "target": 2
+            },
+            {
+              "duration": "10s",
+              "target": 6
+            },
+            {
+              "duration": "60s",
+              "target": 6
+            },
+            {
+              "duration": "10s",
+              "target": 2
+            },
+            {
+              "duration": "30s",
+              "target": 2
+            }
+          ],
+          "preAllocatedVUs": 100,
+          "maxVUs": 300
+        },
+        "recoverySeconds": null,
+        "slo": {
+          "latencyMs": 500,
+          "errorRate": 0.01,
+          "violationRate": 0.05
+        }
+      }
+    },
+    {
+      "group": "5dba5ca4a74e",
+      "load_start": "2026-12-15T06:34:19.593076+00:00",
+      "recovery_seconds": null,
+      "recovery_start_unix": null,
+      "recovery_end_unix": null,
+      "ready_delay_s": null,
+      "recovery_delay_s": null,
+      "recovery_reason": null,
+      "post_load_pod_minutes": null,
+      "post_load_cost_usd": null,
+      "load_end": "2026-12-15T06:36:40.072279+00:00",
+      "resource_start": "2026-12-15T13:34:19+07:00",
+      "resource_end": "2026-12-15T13:36:39+07:00",
+      "run_id": "43d2e7b1831b42ea9b299831f6ecbe95",
+      "policy": "cpu",
+      "profile": "burst",
+      "status": "passed",
+      "requests": 559,
+      "latency_p95_ms": 113.57627000000001,
+      "http_error_rate": 0.0,
+      "slo_violation_rate": 0.0,
+      "replica_hours": 0.09166666666666666,
+      "estimated_resource_cost": 0.000825,
+      "cpu_request_core_hours": 0.018333333333333333,
+      "memory_request_gib_hours": 0.022916666666666665,
+      "cost_assumptions": {
+        "cpu_price_per_core_hour": 0.04,
+        "memory_price_per_gib_hour": 0.004,
+        "cpu_request_cores": 0.2,
+        "memory_request_gib": 0.25
+      },
+      "slo_met": {
+        "latency": true,
+        "errors": true,
+        "violations": true
+      },
+      "plan": {
+        "version": 1,
+        "policy": "cpu",
+        "profile": "burst",
+        "settings": {
+          "min": 1,
+          "max": 5,
+          "target": 70.0,
+          "up": 30,
+          "down": 60,
+          "samples": null,
+          "horizon": null
+        },
+        "cpuMillis": 100,
+        "scenario": {
+          "executor": "ramping-arrival-rate",
+          "startRate": 2,
+          "timeUnit": "1s",
+          "stages": [
+            {
+              "duration": "30s",
+              "target": 2
+            },
+            {
+              "duration": "10s",
+              "target": 6
+            },
+            {
+              "duration": "60s",
+              "target": 6
+            },
+            {
+              "duration": "10s",
+              "target": 2
+            },
+            {
+              "duration": "30s",
+              "target": 2
+            }
+          ],
+          "preAllocatedVUs": 100,
+          "maxVUs": 300
+        },
+        "recoverySeconds": null,
+        "slo": {
+          "latencyMs": 500,
+          "errorRate": 0.01,
+          "violationRate": 0.05
+        }
+      }
+    }
+  ]
+}
