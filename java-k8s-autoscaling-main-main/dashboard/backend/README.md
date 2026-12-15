@@ -49,7 +49,7 @@ Backend và CLI ưu tiên kubeconfig riêng do kind xuất trong `dashboard/back
 Kiểm thử bằng máy chủ Kubernetes mô phỏng trên loopback và SQLite tạm.
 
 ```powershell
-.\dashboard\backend\.venv\Scripts\python.exe -m unittest dashboard.backend.test_api dashboard.backend.test_tasks dashboard.backend.test_live dashboard.backend.test_experiments dashboard.backend.test_benchmark dashboard.backend.test_results dashboard.backend.test_comparison dashboard.backend.test_accuracy -v
+.\dashboard\backend\.venv\Scripts\python.exe -m unittest dashboard.backend.test_api dashboard.backend.test_tasks dashboard.backend.test_live dashboard.backend.test_experiments dashboard.backend.test_benchmark dashboard.backend.test_results dashboard.backend.test_comparison dashboard.backend.test_accuracy dashboard.backend.test_extended -v
 ```
 
 ### Kết quả và lịch sử
@@ -63,6 +63,12 @@ Trung vị được tính riêng theo nguồn, đợt, chính sách, mẫu tải
 `comparisons` tách theo nguồn, đợt, mẫu tải, kịch bản, CPU work, SLO và đơn giá. Mỗi cấu hình chính sách có nhóm riêng. Dùng số lần lặp đã đặt cho benchmark và tối thiểu 3 lượt cho các nguồn khác. JSON nhập thiếu plan chỉ dùng để xem số đo. Chỉ công bố hạng khi có ít nhất hai chính sách và đủ lượt ở các nhóm trong phạm vi so sánh. Nhóm trượt bất kỳ lượt nào bị loại. Ưu tiên chi phí trung vị thấp nhất, sau đó P95 trung vị thấp nhất, đồng hạng nếu cả hai bằng nhau.
 
 Mức tiết kiệm bằng `100 × (chi phí CPU − chi phí nhóm) / chi phí CPU`. Cần duy nhất một nhóm HPA CPU đủ lượt có chi phí dương, kể cả khi nhóm mốc trượt SLO. CPU, RAM và replica mong muốn dùng giá trị đầu mỗi khoảng CSV nhân thời lượng rồi chia tổng thời gian. Đỉnh replica lấy trên tất cả mốc. Báo cáo trung vị các lượt, để trống chỉ số tài nguyên nếu bất kỳ lượt nào thiếu CSV hợp lệ.
+
+### Thực nghiệm mở rộng
+
+API dashboard nhận `policy=fixed` với `settings` chỉ gồm `min` và `max` bằng nhau, từ 1 đến 5. Runner dùng kubectl scale, kiểm tra thế hệ Deployment, Pod Ready, số replica Prometheus và sự vắng mặt của bộ co giãn trước khi chạy. Sau tải, kiểm tra lại Deployment và toàn bộ mẫu replica mong muốn. Luôn thử khôi phục số Pod và chính sách trước đó trong bước dọn dẹp. YAML Scale lưu thông số tham chiếu. Không dùng kubectl apply với file này.
+
+Với `profile=stress`, backend xác minh hình dạng 5 giai đoạn, tối đa 20 RPS, 120 giây và 200 ms CPU mỗi yêu cầu. Dashboard dùng k6 local với LAB_CONFIG. CLI giữ các lựa chọn cũ. Lượt Fixed hoặc Stress ghi trong `results/extended/`. Các lượt đối chứng có cấu hình thường vẫn lưu theo đường dẫn cũ và được gắn cờ `extended` theo mã benchmark trong SQLite. Xếp hạng tách riêng từng đợt và phạm vi.
 
 ### Độ chính xác Forecast
 

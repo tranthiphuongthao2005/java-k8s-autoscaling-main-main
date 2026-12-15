@@ -36,8 +36,9 @@ class Config:
     plan: dict | None = None
 
     def __post_init__(self):
-        if self.policy not in POLICIES or (self.profile not in PROFILES and not (
-                self.local and self.plan and self.profile == "custom")):
+        dashboard = self.local and self.plan is not None
+        if ((self.policy not in POLICIES and not (dashboard and self.policy == "fixed"))
+                or (self.profile not in PROFILES and not (dashboard and self.profile in ("custom","stress")))):
             raise ValueError("Unsupported policy or load profile")
         if not re.fullmatch(r"[a-zA-Z0-9_-][a-zA-Z0-9._-]{0,79}", self.campaign) or self.campaign.endswith("."):
             raise ValueError("Invalid campaign name")

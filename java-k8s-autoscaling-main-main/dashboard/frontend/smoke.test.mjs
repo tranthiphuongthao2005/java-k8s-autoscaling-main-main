@@ -24,6 +24,25 @@ try {
     const load=render(Setup,{experiment:true,demo:false,cluster:unavailable})
     for(const label of ['Burst','Periodic','Ramp','Custom','Xem trước tải','560','Tải cấu hình JSON']) assert.ok(load.includes(label))
   })
+  test('Fixed and Stress limits, stages and draft migration',()=>{
+    const old=structuredClone(defaults)
+    delete old.settings.fixed
+    delete old.load.stress
+    old.settings.cpu.target=55
+    const d=restore(JSON.stringify(old))
+    assert.equal(d.settings.cpu.target,55)
+    d.policy='fixed'
+    d.profile='stress'
+    const plan=exportConfig(d)
+    assert.deepEqual(plan.settings,{min:2,max:2})
+    assert.deepEqual(plan.scenario.stages.map(s=>s.target),[2,7,12,12,2])
+    assert.equal(preview(d).duration,100)
+    d.settings.fixed={min:6,max:6}
+    d.load.stress={base:2,peak:21,duration:121}
+    d.cpuMillis=201
+    assert.deepEqual(Object.keys(validate(d)).sort(),['cpuMillis','fixed.min','stress.duration','stress.peak'])
+    assert.throws(()=>exportConfig(d))
+  })
   test('All three presets match the stages in load-tests/test.js',()=>{
     const source=readFileSync(new URL('../../load-tests/test.js',import.meta.url),'utf8')
     for(const profile of ['burst','periodic','ramp']){

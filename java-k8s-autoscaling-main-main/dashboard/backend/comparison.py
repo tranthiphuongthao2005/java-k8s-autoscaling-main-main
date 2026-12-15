@@ -68,8 +68,10 @@ def comparisons(groups, examples, campaigns):
         report = examples[row["group"]]
         plan = report.plan
         load = plan.model_dump(exclude={"policy","settings"}) if plan else None
-        key = json.dumps([row["source"],row["campaign"],report.profile,load,
-                          report.cost_assumptions.model_dump()],sort_keys=True)
+        identity = [row["source"],row["campaign"],report.profile,load,report.cost_assumptions.model_dump()]
+        if row.get("extended"):
+            identity.append("extended")
+        key = json.dumps(identity,sort_keys=True)
         buckets.setdefault(key,[]).append(row)
     result = []
     for key,rows in buckets.items():

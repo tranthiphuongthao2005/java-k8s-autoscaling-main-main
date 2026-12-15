@@ -18,7 +18,7 @@ LIMITS = (
 STATES = dict(ready="Đủ dữ liệu xếp hạng", incomplete="Chưa đủ lượt để kết luận",
               single="Chỉ có một chính sách", none="Không nhóm nào đạt toàn bộ SLO",
               unknown="Thiếu cấu hình để xếp hạng")
-POLICY = dict(cpu="HPA CPU",requests="HPA RPS",forecast="Forecast")
+POLICY = dict(cpu="HPA CPU",requests="HPA RPS",forecast="Forecast",fixed="Fixed")
 
 
 def resource_window(path):
@@ -137,7 +137,8 @@ def pdf_bytes(doc):
         rows = [g for g in doc["groups"] if g["comparison"]==c["id"]]
         first = rows[0]
         slo = c["slo"]
-        block = [Spacer(1,16),text(f'{first["profile"].title()}   /   {STATES[c["status"]]}',13,teal,True),
+        prefix = "Mở rộng · " if first.get("extended") else ""
+        block = [Spacer(1,16),text(prefix+f'{first["profile"].title()}   /   {STATES[c["status"]]}',13,teal,True),
                  text(f'{first["source"]}  ·  {first["campaign"]}  ·  Bộ {c["id"]}  ·  Tối thiểu {c["required"]} lượt'),
                  text(f'P95 < {slo["latencyMs"]} ms   |   Lỗi HTTP < {slo["errorRate"]*100:g}%   |   Vi phạm < {slo["violationRate"]*100:g}%'),
                  Spacer(1,6)]

@@ -1,9 +1,11 @@
-export const policies = {cpu:'HPA CPU', requests:'HPA RPS', forecast:'Forecast'}
-export const profiles = {burst:'Burst', periodic:'Periodic', ramp:'Ramp', custom:'Custom'}
+export const basePolicies = {cpu:'HPA CPU', requests:'HPA RPS', forecast:'Forecast'}
+export const baseProfiles = {burst:'Burst', periodic:'Periodic', ramp:'Ramp', custom:'Custom'}
+export const policies = {...basePolicies,fixed:'Fixed Replicas'}
+export const profiles = {...baseProfiles,stress:'Stress'}
 export type Policy = keyof typeof policies
 export type Profile = keyof typeof profiles
 export type Stage = {seconds:number; target:number}
-export type Settings = {min:number; max:number; target:number; up?:number; down:number; samples?:number; horizon?:number}
+export type Settings = {min:number; max:number; target?:number; up?:number; down?:number; samples?:number; horizon?:number}
 export type Draft = {
   policy: Policy
   settings: Record<Policy,Settings>
@@ -18,12 +20,14 @@ export type Draft = {
 export const defaults:Draft = {
   policy:'cpu',
   settings:{
+    fixed:{min:2,max:2},
     cpu:{min:1,max:5,target:70,up:30,down:60},
     requests:{min:1,max:5,target:2,up:0,down:60},
     forecast:{min:1,max:5,target:2,down:60,samples:6,horizon:30}
   },
   profile:'burst',
   load:{
+    stress:{base:2,peak:12,duration:100},
     burst:{base:2,peak:6,duration:140},
     periodic:{base:2,peak:4,duration:140},
     ramp:{base:2,peak:6,duration:140}
@@ -38,6 +42,7 @@ export function workload(d:Draft){
   const {base,peak,duration}=d.load[profile]
   // Scale cumulative boundaries to whole seconds without changing total duration.
   const [boundaries,targets]={
+    stress:[[28,56,84,112,140],[base,Math.round((base+peak)/2),peak,peak,base]],
     burst:[[30,40,100,110,140],[base,peak,peak,base,base]],
     periodic:[[20,40,60,80,100,120,140],[base,peak,base,peak,base,peak,base]],
     ramp:[[20,80,110,140],[base,peak,peak,base]]
@@ -61,6 +66,7 @@ export function preview(d:Draft){
 
 export type Rule = readonly [number,number,number]
 export const limits = {
+  fixed:[1,5,1],stressRate:[1,20,1],stressDuration:[20,120,1],stressCpu:[1,200,1],
   pods:[1,10,1],cpu:[1,100,1],rps:[0.1,100,0.1],window:[0,3600,1],
   samples:[2,13,1],horizon:[1,120,1],base:[1,100,1],target:[0,100,1],
   duration:[20,180,1],seconds:[1,180,1],cpuMillis:[1,2000,1],
@@ -79,6 +85,11 @@ export function validate(d:Draft){
   for(const name of Object.keys(policies) as Policy[]){
     const p=d.settings[name]
     const prefix=name+'.'
+    if(name==='fixed'){
+      check('fixed.min',p.min,limits.fixed)
+      if(p.min!==p.max)errors['fixed.min']='Số Pod phải cố định'
+      continue
+    }
     check(prefix+'min',p.min,limits.pods)
     check(prefix+'max',p.max,limits.pods)
     if(p.min>p.max)errors[prefix+'max']='Tối đa phải ≥ tối thiểu'
@@ -89,12 +100,13 @@ export function validate(d:Draft){
       check(prefix+'horizon',p.horizon,limits.horizon)
     } else check(prefix+'up',p.up,limits.window)
   }
-  for(const name of ['burst','periodic','ramp'] as const){
+  for(const name of ['burst','periodic','ramp','stress'] as const){
     const load=d.load[name]
-    check(name+'.base',load.base,limits.base)
-    check(name+'.peak',load.peak,limits.base)
+    const rule=name==='stress'?limits.stressRate:limits.base
+    check(name+'.base',load.base,rule)
+    check(name+'.peak',load.peak,rule)
     if(load.peak<=load.base)errors[name+'.peak']='Đỉnh tải phải cao hơn tải nền'
-    check(name+'.duration',load.duration,limits.duration)
+    check(name+'.duration',load.duration,name==='stress'?limits.stressDuration:limits.duration)
   }
   check('custom.base',d.custom.base,limits.base)
   const stages=d.custom.stages
@@ -107,7 +119,7 @@ export function validate(d:Draft){
     if(!inRange(stages.reduce((n,s)=>n+s.seconds,0),limits.duration))
       errors.stages='Tổng thời lượng phải từ 20 đến 180 giây'
   }
-  check('cpuMillis',d.cpuMillis,limits.cpuMillis)
+  check('cpuMillis',d.cpuMillis,d.profile==='stress'?limits.stressCpu:limits.cpuMillis)
   check('latencyMs',d.latencyMs,limits.latencyMs)
   check('errorPct',d.errorPct,limits.percent)
   check('violationPct',d.violationPct,limits.percent)
@@ -117,6 +129,8 @@ export function validate(d:Draft){
 export function restore(raw:string|null):Draft{
   try{
     const d=JSON.parse(raw??'null')
+    d.settings.fixed??=defaults.settings.fixed
+    d.load.stress??=defaults.load.stress
     if(Object.hasOwn(policies,d.policy)&&Object.hasOwn(profiles,d.profile)&&!Object.keys(validate(d)).length)return d
   }catch{ /* A partial or older browser draft cannot be used. */ }
   return defaults

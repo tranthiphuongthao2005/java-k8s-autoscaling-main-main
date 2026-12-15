@@ -97,7 +97,7 @@ export function RunPanel({job,stop,busy,offline,dismiss}:{job:Trial;stop:()=>voi
           job.step==='running'?'Đang chờ các request hoàn tất':'Thời gian chuẩn bị và tổng hợp tính riêng'}</span>
         <span>Còn {bar.remaining} giây tải</span>
       </div></>}
-      <div className="row wrap run-config"><span>{plan.settings.min}–{plan.settings.max} Pod</span>
+      <div className="row wrap run-config"><span>{plan.policy==='fixed'?plan.settings.min+' Pod cố định':plan.settings.min+'–'+plan.settings.max+' Pod'}</span>
         <span>{plan.cpuMillis} ms CPU/request</span><span>P95 &lt; {plan.slo.latencyMs} ms</span>
         <span>Lỗi HTTP &lt; {Number((plan.slo.errorRate*100).toFixed(2))}%</span>
         <span>Vi phạm &lt; {Number((plan.slo.violationRate*100).toFixed(2))}%</span></div>

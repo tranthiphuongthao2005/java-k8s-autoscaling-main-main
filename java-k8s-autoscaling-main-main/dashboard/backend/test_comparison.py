@@ -53,6 +53,18 @@ class ComparisonTest(TestCase):
         self.assertIsNone(rows[1]["saving_pct"])
         self.assertEqual(rank(rows[1:],3,set()),"single")
 
+    def test_fixed_baseline_only_competes_with_its_extended_controls(self):
+        rows=[dict(row(policy,cost),group=key,extended=key!="original")
+              for key,policy,cost in [("original","cpu",4),("control","cpu",4),("baseline","fixed",3)]]
+        data=report("baseline")
+        data["policy"]=data["plan"]["policy"]="fixed"
+        data["plan"]["settings"]={"min":2,"max":2}
+        examples={"baseline":Report(**data),"original":Report(**report()),"control":Report(**report("ctrl"))}
+        sets=comparisons(rows,examples,{})
+        self.assertEqual([s["status"] for s in sets],["single","ready"])
+        self.assertEqual(sets[1]["groups"],["control","baseline"])
+        self.assertEqual(rows[2]["saving_pct"],25)
+
     def test_different_workload_and_slo_are_separate(self):
         rows=[dict(row("cpu",1),group=k) for k in "abc"]
         examples={k:Report(**report(k)) for k in "abc"}

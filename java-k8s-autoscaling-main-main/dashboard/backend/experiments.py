@@ -1,5 +1,6 @@
 """Validated local experiments with a per-run manifest and an owned k6 process."""
 import json
+import csv
 import subprocess
 import time
 from contextlib import nullcontext
@@ -42,6 +43,11 @@ class Settings(Model):
     horizon: int | None = Field(default=None, ge=1, le=120)
 
 
+class Fixed(Model):
+    min: int = Field(ge=1, le=5)
+    max: int = Field(ge=1, le=5)
+
+
 class SLO(Model):
     latencyMs: int = Field(ge=1, le=60000)
     errorRate: float = Field(ge=0.0001, le=1)
@@ -50,9 +56,9 @@ class SLO(Model):
 
 class Plan(Model):
     version: Literal[1]
-    policy: Literal["cpu", "requests", "forecast"]
-    profile: Literal["burst", "periodic", "ramp", "custom"]
-    settings: Settings
+    policy: Literal["cpu", "requests", "forecast", "fixed"]
+    profile: Literal["burst", "periodic", "ramp", "custom", "stress"]
+    settings: Settings | Fixed
     cpuMillis: int = Field(ge=1, le=2000)
     scenario: Scenario
     slo: SLO
@@ -62,7 +68,12 @@ class Plan(Model):
         p = self.settings
         if p.min > p.max:
             raise ValueError("Invalid replica bounds")
-        if self.policy == "forecast":
+        if self.policy == "fixed":
+            if not isinstance(p,Fixed) or p.min != p.max:
+                raise ValueError("Fixed requires one replica count")
+        elif isinstance(p,Fixed):
+            raise ValueError("Missing autoscaling settings")
+        elif self.policy == "forecast":
             if p.samples is None or p.horizon is None or p.up is not None:
                 raise ValueError("Invalid forecast settings")
         elif p.up is None or p.samples is not None or p.horizon is not None:
@@ -76,7 +87,10 @@ class Plan(Model):
         if self.profile != "custom":
             base = self.scenario.startRate
             peak = max(s.target for s in stages)
+            if self.profile=="stress" and (peak>20 or duration>120 or self.cpuMillis>200):
+                raise ValueError("Stress limit exceeded")
             boundaries, targets = {
+                "stress": ([28,56,84,112,140], [base,(base+peak+1)//2,peak,peak,base]),
                 "burst": ([30, 40, 100, 110, 140], [base, peak, peak, base, base]),
                 "periodic": ([20, 40, 60, 80, 100, 120, 140], [base, peak, base, peak, base, peak, base]),
                 "ramp": ([20, 80, 110, 140], [base, peak, peak, base]),
@@ -89,6 +103,9 @@ class Plan(Model):
 
 
 def resources(plan):
+    if plan.policy == "fixed":
+        return [{"apiVersion":"autoscaling/v1","kind":"Scale","metadata":{"name":runner.APP},
+                 "spec":{"replicas":plan.settings.min}}]
     path = runner.ROOT / "k8s" / (runner.POLICIES[plan.policy] + ".yaml")
     docs = list(yaml.safe_load_all(path.read_text(encoding="utf-8")))
     spec = docs[-1]["spec"]
@@ -173,9 +190,20 @@ def existing():
             for obj in active]
 
 
+def fixed_ready(count):
+    deploy = json.loads(runner.kubectl("get","deployment",runner.APP,"-o","json"))
+    status = deploy["status"]
+    return (deploy["spec"]["replicas"] == count
+            and status.get("observedGeneration",0) >= deploy["metadata"]["generation"]
+            and all(status.get(key)==count for key in ("replicas","readyReplicas","availableReplicas"))
+            and not existing())
+
+
 def execute(plan, run_id, stop, notify, log, *, locked=False):
     data = plan.model_dump(exclude_none=True)
-    config = runner.Config(plan.policy, plan.profile, "dashboard", "http://127.0.0.1:9090", True, data)
+    fixed = plan.policy=="fixed"
+    campaign = "extended" if fixed or plan.profile=="stress" else "dashboard"
+    config = runner.Config(plan.policy, plan.profile, campaign, "http://127.0.0.1:9090", True, data)
     folder = runner.ROOT / "results" / config.campaign
     folder.mkdir(parents=True, exist_ok=True)
     prefix = f"{plan.policy}-{plan.profile}-{run_id}"
@@ -207,20 +235,36 @@ def execute(plan, run_id, stop, notify, log, *, locked=False):
             files["policy"].write_text(yaml.safe_dump_all(resources(plan)), encoding="utf-8")
             checkpoint()
             stage("resetting")
+            restore = True
             try:
                 runner.reset(config, checkpoint)
                 checkpoint()
                 stage("activating")
-                runner.activate(config, files["policy"], checkpoint)
-                current = existing()
-                expected = {"cpu":runner.APP,"requests":runner.APP+"-rps","forecast":runner.SCALER}
-                if len(current) != 1 or current[0]["metadata"]["name"] != expected[plan.policy]:
-                    raise RuntimeError("Could not confirm a single scaling policy")
-                log("Active controller: " + expected[plan.policy])
+                if fixed:
+                    count = plan.settings.min
+                    runner.kubectl("scale","deployment/"+runner.APP,f"--replicas={count}")
+                    query = 'kube_deployment_spec_replicas{namespace="default",deployment="autoscale-demo"}'
+                    runner.wait_until(lambda:fixed_ready(count) and runner.metric(config,query)==count,
+                                      "fixed replicas Ready and visible in Prometheus",checkpoint=checkpoint)
+                    log(f"Fixed Replicas: {count} Ready, no autoscaler")
+                else:
+                    runner.activate(config, files["policy"], checkpoint)
+                    current = existing()
+                    expected = {"cpu":runner.APP,"requests":runner.APP+"-rps","forecast":runner.SCALER}
+                    if len(current) != 1 or current[0]["metadata"]["name"] != expected[plan.policy]:
+                        raise RuntimeError("Could not confirm a single scaling policy")
+                    log("Active controller: " + expected[plan.policy])
                 checkpoint()
                 status = runner.local_run(config, record, files, stage, lambda cmd: launch(cmd, checkpoint, log))
                 if status == "cancelled":
                     raise Cancelled()
+                if fixed and not fixed_ready(count):
+                    raise RuntimeError("Fixed replicas changed during the experiment")
+                if fixed:
+                    with files["resources"].open(encoding="utf-8-sig",newline="") as stream:
+                        samples = list(csv.DictReader(stream))
+                    if len(samples)<2 or any(int(r["replicas"])!=count for r in samples):
+                        raise runner.MissingData("Fixed replica count does not match Prometheus samples")
                 if plan.policy == "forecast" and status in ("passed","slo_failed"):
                     files["forecast"] = folder / f"{prefix}-forecast.json"
                     try:
@@ -231,16 +275,17 @@ def execute(plan, run_id, stop, notify, log, *, locked=False):
                         # Optional telemetry must not invalidate k6 or cost results.
                         record["forecast_warning"] = type(exc).__name__
                         log("Forecast evaluation unavailable: " + type(exc).__name__)
-            except Exception:
-                stage("restoring")
-                runner.kubectl("delete", "hpa", runner.APP, runner.APP+"-rps", "--ignore-not-found")
-                runner.kubectl("delete", "deployment", runner.SCALER, "--ignore-not-found", "--cascade=foreground")
-                runner.kubectl("scale", "deployment/"+runner.APP, "--replicas="+replicas)
-                if before:
-                    previous = folder / f"{prefix}-previous.yaml"
-                    previous.write_text(yaml.safe_dump_all(before), encoding="utf-8")
-                    runner.kubectl("apply", "-f", str(previous))
-                raise
+                restore = fixed
+            finally:
+                if restore:
+                    stage("restoring")
+                    runner.kubectl("delete", "hpa", runner.APP, runner.APP+"-rps", "--ignore-not-found")
+                    runner.kubectl("delete", "deployment", runner.SCALER, "--ignore-not-found", "--cascade=foreground")
+                    runner.kubectl("scale", "deployment/"+runner.APP, "--replicas="+replicas)
+                    if before:
+                        previous = folder / f"{prefix}-previous.yaml"
+                        previous.write_text(yaml.safe_dump_all(before), encoding="utf-8")
+                        runner.kubectl("apply", "-f", str(previous))
     except Cancelled:
         status = "cancelled"
     except runner.MissingData as exc:

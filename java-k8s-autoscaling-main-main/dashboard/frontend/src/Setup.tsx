@@ -1,5 +1,6 @@
 import {useEffect,useState} from 'react'
 import {Play} from 'lucide-react'
+import {Boxes} from 'lucide-react'
 import {RunPanel,useTrial} from './RunPanel'
 import {Area,AreaChart,CartesianGrid,ResponsiveContainer,Tooltip,XAxis,YAxis} from 'recharts'
 import {Cpu,AudioLines,BrainCircuit,Check,ArrowRight,RotateCcw,Download,Plus,Trash2,SlidersHorizontal,Save,TriangleAlert} from 'lucide-react'
@@ -11,12 +12,14 @@ import './setup.css'
 const methods=[
   ['cpu',Cpu,'Theo mức sử dụng CPU'],
   ['requests',AudioLines,'Theo lưu lượng mỗi Pod'],
-  ['forecast',BrainCircuit,'Theo xu hướng tải dự báo']
+  ['forecast',BrainCircuit,'Theo xu hướng tải dự báo'],
+  ['fixed',Boxes,'Mốc so sánh · 1–5 Pod cố định']
 ] as const
 const shapes=[
   ['burst','Tăng đột biến','0,22 15,22 19,5 41,5 45,22 60,22'],
   ['periodic','Theo chu kỳ','0,22 6,22 15,5 24,22 33,5 42,22 51,5 60,22'],
   ['ramp','Tăng dần','0,22 10,22 37,5 48,5 60,22'],
+  ['stress','Mở rộng · tối đa 20 RPS','0,22 12,22 24,14 36,4 48,4 60,22'],
   ['custom','Tùy chỉnh','0,22 12,12 25,16 42,5 60,18']
 ] as const
 
@@ -55,24 +58,29 @@ function Policies({draft:d,change,errors,cluster}:FormProps & {cluster:Cluster})
       <section className="panel">
         <h2>Thông số {policies[name]}</h2>
         <div className="config-fields">
+          {name==='fixed'?<Field label="Số Pod cố định" unit="Pod" value={settings.min} rule={limits.fixed} error={errors['fixed.min']}
+            set={n=>change({...d,settings:{...d.settings,fixed:{min:n,max:n}}})}/>:<>
           {field('min','Số Pod tối thiểu','Pod',limits.pods)}
           {field('max','Số Pod tối đa','Pod',limits.pods)}
           {name==='cpu'?field('target','Ngưỡng CPU','%',limits.cpu):field('target','Lưu lượng mục tiêu','RPS/Pod',limits.rps)}
           {name==='forecast'?field('horizon','Dự báo trước','giây',limits.horizon):field('up','Ổn định khi tăng Pod','giây',limits.window)}
           {field('down','Ổn định khi giảm Pod','giây',limits.window)}
           {name==='forecast'&&field('samples','Lịch sử dự báo','mẫu',limits.samples)}
+          </>}
         </div>
       </section>
       <section className="panel config-summary">
         <h2>Cách điều chỉnh Pod</h2>
+        {name==='fixed'?<p>Tắt HPA và Forecast trong lượt thử, chờ đủ Pod Ready rồi tạo tải. Sau lượt thử, khôi phục số Pod và chính sách ban đầu.</p>:<>
         <p>{name==='cpu'?'HPA so sánh CPU trung bình với mức yêu cầu 200m của mỗi Pod.':
           name==='requests'?'HPA lấy tổng RPS từ Prometheus Adapter rồi chia cho lưu lượng mục tiêu mỗi Pod.':
           'Bộ dự báo dùng hồi quy tuyến tính trên các mẫu cách nhau 10 giây. Tăng Pod ngay khi tải dự báo yêu cầu.'}</p>
         {valid&&<>
           <div><span>Phạm vi</span><b>{settings.min} – {settings.max} Pod</b></div>
-          <div><span>{name==='cpu'?'CPU mục tiêu':'Mục tiêu mỗi Pod'}</span><b>{name==='cpu'?settings.target*2+'m':settings.target+' RPS'}</b></div>
+          <div><span>{name==='cpu'?'CPU mục tiêu':'Mục tiêu mỗi Pod'}</span><b>{name==='cpu'?settings.target!*2+'m':settings.target+' RPS'}</b></div>
           {name==='forecast'&&<div><span>Khoảng lịch sử</span><b>{(settings.samples!-1)*10} giây</b></div>}
           <div><span>Ổn định khi giảm</span><b>{settings.down} giây</b></div>
+        </>}
         </>}
       </section>
     </div>
@@ -93,6 +101,7 @@ function Experiment({draft:d,change,errors}:FormProps){
   }
   const valid=!Object.keys(errors).some(k=>k.startsWith(name+'.')||(name==='custom'&&/^(seconds|target|stages)/.test(k)))
   const graph=valid?preview(d):null
+  const rate=name==='stress'?limits.stressRate:limits.base
   return <>
     <div className="profile-list">
       {shapes.map(([id,text,line])=><button className="panel choice" key={id} disabled={!valid&&id!==name} aria-pressed={name===id} onClick={()=>change({...d,profile:id})}>
@@ -108,13 +117,14 @@ function Experiment({draft:d,change,errors}:FormProps){
               {methods.map(([id])=><option key={id} value={id}>{policies[id]}</option>)}
             </select>
           </label>
-          {field('cpuMillis','CPU mỗi request','ms',limits.cpuMillis)}
-          <Field label="Tải ban đầu" unit="RPS" rule={limits.base} error={errors[name+'.base']} value={load.base} set={v=>setLoad('base',v)}/>
+          {field('cpuMillis','CPU mỗi request','ms',name==='stress'?limits.stressCpu:limits.cpuMillis)}
+          <Field label="Tải ban đầu" unit="RPS" rule={rate} error={errors[name+'.base']} value={load.base} set={v=>setLoad('base',v)}/>
           {name!=='custom'&&<>
-            <Field label="Đỉnh tải" unit="RPS" rule={limits.base} error={errors[name+'.peak']} value={d.load[name].peak} set={v=>setLoad('peak',v)}/>
-            <Field label="Tổng thời gian" unit="giây" rule={limits.duration} error={errors[name+'.duration']} value={d.load[name].duration} set={v=>setLoad('duration',v)}/>
+            <Field label="Đỉnh tải" unit="RPS" rule={rate} error={errors[name+'.peak']} value={d.load[name].peak} set={v=>setLoad('peak',v)}/>
+            <Field label="Tổng thời gian" unit="giây" rule={name==='stress'?limits.stressDuration:limits.duration} error={errors[name+'.duration']} value={d.load[name].duration} set={v=>setLoad('duration',v)}/>
           </>}
         </div>
+        {name==='stress'&&<p className="note mt-4">Thử nghiệm mở rộng · tăng tải qua 5 giai đoạn, tối đa 20 RPS, 120 giây và 200 ms CPU mỗi yêu cầu.</p>}
         {name==='custom'&&<div className="custom-stages">
           {stages.map((s,i)=><div key={i} className="stage">
             <b>{i+1}</b>
@@ -234,7 +244,7 @@ export function Setup({experiment,demo,cluster}:{experiment:boolean;demo:boolean
     {trial.status==='offline'&&<div className="notice">Chưa kết nối được dịch vụ thực nghiệm.</div>}
     {confirm&&canStart&&<div className="overlay"><section className="panel dialog" role="dialog" aria-modal="true">
       <h2>Chạy {profiles[draft.profile]} với {policies[draft.policy]}?</h2>
-      <p>Cụm kind-autoscale-demo sẽ về 1 Pod, chuyển chính sách và tạo tải trong {preview(draft).duration} giây, tối đa {preview(draft).peak} RPS. Chính sách mới vẫn hoạt động khi lượt chạy hoàn tất.</p>
+      <p>Cụm kind-autoscale-demo sẽ về 1 Pod, chuyển chính sách và tạo tải trong {preview(draft).duration} giây, tối đa {preview(draft).peak} RPS. {draft.policy==='fixed'? `Giữ ${draft.settings.fixed.min} Pod rồi khôi phục chính sách trước đó.`:'Chính sách mới vẫn hoạt động khi lượt chạy hoàn tất.'}</p>
       <div className="row justify-end">
         <button className="btn" onClick={()=>ask(false)}>Quay lại</button>
         <button className="btn primary" onClick={()=>{ask(false);trial.send(draft)}}>Xác nhận chạy</button>

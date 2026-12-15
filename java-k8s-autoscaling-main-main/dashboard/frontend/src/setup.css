@@ -2,7 +2,9 @@
 .draft-note,.draft-note button,.edit-link{font-size:13px;color:var(--muted)}
 .draft-note button,.edit-link{color:var(--accent);font-weight:600;gap:6px}
 .method-list,.profile-list,.config-fields,.config-layout,.estimates{display:grid;gap:16px;grid-template-columns:repeat(3,minmax(0,1fr))}
-.profile-list{grid-template-columns:repeat(4,minmax(0,1fr))}
+.method-list{grid-template-columns:repeat(4,minmax(0,1fr))}
+.profile-list{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media(min-width:801px) and (max-width:1130px){.profile-list{grid-template-columns:repeat(3,minmax(0,1fr))}.method-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .choice{display:grid;gap:5px;text-align:left;padding:18px;align-content:start}
 .choice b{font-size:16px;margin-top:7px;font-weight:640}
 .choice .icon,.choice svg{color:var(--muted)}

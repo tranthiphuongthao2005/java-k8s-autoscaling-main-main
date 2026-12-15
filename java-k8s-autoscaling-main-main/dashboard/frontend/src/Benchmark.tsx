@@ -1,7 +1,7 @@
 import {useEffect,useState} from 'react'
 import {Play,SquareTerminal} from 'lucide-react'
 import {api,get,type Job} from './data'
-import {defaults,exportConfig,policies,profiles,restore,preview,type Policy,type Profile} from './config'
+import {basePolicies,baseProfiles,defaults,exportConfig,policies,profiles,restore,preview,type Policy,type Profile} from './config'
 import './benchmark.css'
 
 type Batch={plans:ReturnType<typeof exportConfig>[]; repeats:number; cooldown:number}
@@ -25,7 +25,7 @@ export function remaining(job:Campaign,now:number){
   return rest+(['Starting','checking','resetting','activating'].includes(step)?load:0)
 }
 
-function Choices<T extends string>({title,options,selected,set}:{title:string;options:Record<T,string>;selected:T[];set:(v:T[])=>void}){
+function Choices<T extends string>({title,options,selected,set}:{title:string;options:Partial<Record<T,string>>;selected:T[];set:(v:T[])=>void}){
   const keys=Object.keys(options) as T[]
   return <div><h3>{title}</h3><div className="row wrap">{keys.map(k=>
     <label key={k} className="btn"><input type="checkbox" checked={selected.includes(k)}
@@ -38,6 +38,12 @@ export function Benchmark({demo,online,open}:{demo:boolean;online:boolean;open:(
   const draft=custom?saved:defaults
   const [ps,setPs]=useState<Policy[]>(['cpu','requests','forecast'])
   const [loads,setLoads]=useState<Profile[]>(['burst','periodic','ramp'])
+  const [extended,extend]=useState(false)
+  function switchSet(next:boolean){
+    extend(next)
+    setPs(next?['cpu','requests','forecast','fixed']:['cpu','requests','forecast'])
+    setLoads(next?['stress']:['burst','periodic','ramp'])
+  }
   const [count,repeats]=useState('3')
   const [delay,cooldown]=useState('60')
   const [confirm,show]=useState(false)
@@ -76,9 +82,11 @@ export function Benchmark({demo,online,open}:{demo:boolean;online:boolean;open:(
   }
   const busy=jobs?.some(j=>j.status==='running')
   const valid=ps.length&&loads.length&&Number.isInteger(+count)&&+count>=1&&+count<=10&&delay!==''&&Number.isInteger(+delay)&&+delay>=0&&+delay<=600
-  const blocked=!valid||demo||!online||!jobs||offline||busy||sending
-  const plans=ps.flatMap(policy=>loads.map(profile=>exportConfig({...draft,profile,policy})))
-  const total=plans.length*Number(count)
+  const stressError=loads.includes('stress')&&draft.cpuMillis>200
+  const needsExtension=extended&&!ps.includes('fixed')&&!loads.includes('stress')
+  const blocked=!valid||stressError||needsExtension||demo||!online||!jobs||offline||busy||sending
+  const plans=stressError?[]:ps.flatMap(policy=>loads.map(profile=>exportConfig({...draft,profile,policy})))
+  const total=ps.length*loads.length*Number(count)
   const seconds=ps.length*Number(count)*loads.reduce((n,profile)=>n+preview({...draft,profile}).duration,0)+(total-1)*Number(delay)
   async function start(){
     if(blocked)return
@@ -131,8 +139,12 @@ export function Benchmark({demo,online,open}:{demo:boolean;online:boolean;open:(
     </section>}
     {!active&&<section className="panel">
       <div className="row between wrap"><h2>Cấu hình benchmark</h2><label className="row"><input type="checkbox" checked={custom} onChange={()=>useSaved(!custom)}/>Dùng cấu hình đã lưu</label></div>
-      <Choices title="Chính sách" options={policies} selected={ps} set={setPs}/>
-      <Choices title="Mẫu tải" options={profiles} selected={loads} set={setLoads}/>
+      <label className="row"><input type="checkbox" checked={extended} onChange={e=>switchSet(e.target.checked)}/>Thực nghiệm mở rộng · Fixed Replicas và Stress</label>
+      <Choices<Policy> title="Chính sách" options={extended?policies:basePolicies} selected={ps} set={setPs}/>
+      <Choices<Profile> title="Mẫu tải" options={extended?profiles:baseProfiles} selected={loads} set={setLoads}/>
+      {extended&&<p>Đợt riêng ngoài bộ 27 lượt. {ps.includes('fixed')&&`Fixed Replicas giữ ${draft.settings.fixed.min} Pod. `}{loads.includes('stress')&&`Stress đạt đỉnh ${draft.load.stress.peak} RPS. `}Dùng cấu hình đã lưu để áp dụng thông số từ trang Chính sách và Thiết kế tải.</p>}
+      {needsExtension&&<div role="alert" className="notice">Chọn Fixed Replicas hoặc Stress cho đợt mở rộng.</div>}
+      {stressError&&<div role="alert" className="notice">Stress giới hạn 200 ms CPU mỗi yêu cầu. Sửa bản nháp hoặc dùng cấu hình mặc định.</div>}
       <div className="row wrap">
         <label>Số lần lặp<input className="input" type="number" min={1} max={10} value={count} onChange={e=>repeats(e.target.value)}/></label>
         <label>Nghỉ giữa lượt (giây)<input className="input" type="number" min={0} max={600} value={delay} onChange={e=>cooldown(e.target.value)}/></label>
@@ -149,6 +161,7 @@ export function Benchmark({demo,online,open}:{demo:boolean;online:boolean;open:(
     </div></div>}
     {confirm&&<div className="overlay"><div className="panel dialog" role="dialog" aria-modal="true">
       <h2>Chạy {total} lượt trên kind-autoscale-demo?</h2>
+      {extended&&<p>Đợt mở rộng · {ps.includes('fixed')&&`Fixed ${draft.settings.fixed.min} Pod · `}{loads.includes('stress')&&`Stress tối đa ${draft.load.stress.peak} RPS · `}CPU {draft.cpuMillis} ms</p>}
       <p>{ps.map(k=>policies[k]).join(', ')} · {loads.map(k=>profiles[k]).join(', ')} · {count} lần · nghỉ {delay}s giữa lượt.</p>
       <p>Đợt chạy thay đổi chính sách trên cụm và tiếp tục khi đóng trang. Có thể tạm dừng sau lượt hoặc dừng cả đợt. Khi lỗi hạ tầng hoặc thiếu dữ liệu, hàng đợi sẽ chờ bạn xử lý.</p>
       <div className="row"><button className="btn" onClick={()=>show(false)}>Hủy</button><button className="btn primary" disabled={blocked} onClick={start}>Xác nhận chạy</button></div>

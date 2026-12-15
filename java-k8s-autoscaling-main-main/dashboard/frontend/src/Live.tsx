@@ -66,7 +66,7 @@ export function Quality({run,demo}:{run?:Run|null;demo:boolean}){
     return {status:'passed',profile:'burst',policy:'requests',start:end-140,end,p95:119.98,rate:0,cost:0.000675}
   })
   const data=demo?example:run
-  const policy=data?.policy==='requests'?'HPA RPS':data?.policy==='cpu'?'HPA CPU':'Forecast'
+  const policy=data?.policy==='requests'?'HPA RPS':data?.policy==='cpu'?'HPA CPU':data?.policy==='fixed'?'Fixed Replicas':'Forecast'
   const pending=data?.status==='running'||data?.status==='collecting'
   return <section className="panel quality">
     <div className="row between wrap">

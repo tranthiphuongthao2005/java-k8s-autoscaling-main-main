@@ -7,7 +7,7 @@ import {ForecastAccuracy,type Trace} from './ForecastAccuracy'
 import {ExportLinks} from './ExportLinks'
 import {Comparison,type ComparisonSet,type Measures} from './Comparison'
 
-type Base={policy:Policy;profile:Profile;campaign:string;source:string;group?:string}
+type Base={policy:Policy;profile:Profile;campaign:string;source:string;group?:string;extended?:boolean}
 type Run=Base & {id:string;started:string;status:string;files:string[];plan?:ReturnType<typeof exportConfig>;replaced?:boolean;error?:string}
 type Group=Base & {valid:number;passed:number;latency_p95_ms:number;http_error_rate:number;slo_violation_rate:number;pod_minutes:number;estimated_resource_cost:number}
 export type ResultGroup=Group & Measures
@@ -17,7 +17,7 @@ const names:Record<string,string>={benchmark:'Benchmark',single:'Chạy đơn',c
 const states:Record<string,string>={passed:'Đạt SLO',slo_failed:'Trượt SLO',cancelled:'Đã dừng',interrupted:'Gián đoạn',missing_data:'Thiếu dữ liệu',infrastructure_error:'Lỗi hạ tầng',running:'Đang chạy',checking:'Kiểm tra',resetting:'Ổn định',activating:'Kích hoạt',collecting:'Thu thập'}
 const files:Record<string,string>={forecast:'Dự báo JSON',results:'Kết quả',run:'Hồ sơ lượt',summary:'k6 JSON',samples:'Mẫu NDJSON',resources:'Tài nguyên CSV',policy:'Chính sách YAML'}
 function source(r:Base){
-  return names[r.source]+(r.source==='benchmark'?' · '+r.campaign.slice(0,8):r.source==='cli'?' · '+r.campaign:'')
+  return (r.extended?'Mở rộng · ':'')+names[r.source]+(r.source==='benchmark'?' · '+r.campaign.slice(0,8):r.source==='cli'?' · '+r.campaign:'')
 }
 function DetailView({run,close,online}:{run:Run;close:()=>void;online:boolean}){
   const [data,set]=useState<Detail>()
@@ -66,6 +66,7 @@ export function Results({history,demo,online}:{history:boolean;demo:boolean;onli
   const [policy,filter]=useState('')
   const [profile,load]=useState('')
   const [origin,choose]=useState('')
+  const [scope,setScope]=useState('')
   const [group,inspect]=useState('')
   const [run,open]=useState<Run>()
   const [busy,wait]=useState(false)
@@ -81,7 +82,7 @@ export function Results({history,demo,online}:{history:boolean;demo:boolean;onli
       const reply=await fetch(api+'/results/import',{method:'POST',headers:{'Content-Type':'application/json','X-Lab-Action':'confirm'},body:file,signal:AbortSignal.timeout(15000)})
       const body=await reply.json()
       if(!reply.ok)throw new Error(body.detail||'Không nhập được JSON.')
-      filter('');load('');choose('');inspect('');tell('Đã nhập lượt '+body.id)
+      filter('');load('');choose('');setScope('');inspect('');tell('Đã nhập lượt '+body.id)
       await refresh()
     }catch(e){fail(e instanceof Error?e.message:'Không nhập được JSON.')}
     finally{wait(false)}
@@ -89,6 +90,7 @@ export function Results({history,demo,online}:{history:boolean;demo:boolean;onli
   if(demo)return <div className="notice">Kết quả và lịch sử chỉ khả dụng trong chế độ dữ liệu thật.</div>
   if(run)return <div className="reports"><DetailView run={run} close={()=>open(undefined)} online={online}/></div>
   const match=(r:Base)=>(!policy||policy===r.policy)&&(!profile||profile===r.profile)&&(!origin||origin===r.source)
+    &&(!scope||Boolean(r.extended)===(scope==='extended'))
   const groups=data?.groups.filter(match)??[]
   const runs=data?.history.filter(r=>match(r)&&(!group||group===r.group))??[]
   const showRuns=history||!!group
@@ -102,6 +104,9 @@ export function Results({history,demo,online}:{history:boolean;demo:boolean;onli
       {!group&&<div className="row wrap">
         <select className="btn" aria-label="Chính sách" value={policy} onChange={e=>filter(e.target.value)}><option value="">Tất cả chính sách</option>{Object.entries(policies).map(([k,v])=><option value={k} key={k}>{v}</option>)}</select>
         <select className="btn" aria-label="Mẫu tải" value={profile} onChange={e=>load(e.target.value)}><option value="">Tất cả mẫu tải</option>{Object.entries(profiles).map(([k,v])=><option value={k} key={k}>{v}</option>)}</select>
+        <select className="btn" aria-label="Phạm vi" value={scope} onChange={e=>setScope(e.target.value)}>
+          <option value="">Tất cả phạm vi</option><option value="standard">Không gồm mở rộng</option><option value="extended">Chỉ mở rộng</option>
+        </select>
         <select className="btn" aria-label="Nguồn" value={origin} onChange={e=>choose(e.target.value)}><option value="">Tất cả nguồn</option>{Object.entries(names).map(([k,v])=><option value={k} key={k}>{v}</option>)}</select>
       </div>}
       {!showRuns&&!!data?.groups.length&&<ExportLinks scope="all"/>}

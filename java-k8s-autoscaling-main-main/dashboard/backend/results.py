@@ -33,8 +33,8 @@ class Prices(Model):
 
 class Report(Model):
     run_id: str = Field(pattern=r"^[a-zA-Z0-9_-]{1,100}$")
-    policy: Literal["cpu","requests","forecast"]
-    profile: Literal["burst","periodic","ramp","custom"]
+    policy: Literal["cpu","requests","forecast","fixed"]
+    profile: Literal["burst","periodic","ramp","custom","stress"]
     status: Literal["passed","slo_failed"]
     requests: int = Field(gt=0, le=10**12)
     latency_p95_ms: float = Field(ge=0, le=1e12)
@@ -50,6 +50,8 @@ class Report(Model):
 
     @model_validator(mode="after")
     def check(self):
+        if (self.policy=="fixed" or self.profile=="stress") and not self.plan:
+            raise ValueError("Extended reports require a plan")
         if self.plan and (self.plan.policy,self.plan.profile) != (self.policy,self.profile):
             raise ValueError("Plan mismatch")
         slo = self.plan.slo if self.plan else None
@@ -106,10 +108,13 @@ def read(path):
 
 def catalog(db):
     campaigns, examples = {}, {}
+    extended_batches = set()
     batches, previous, reports = {}, set(), {}
     for (raw,) in db.execute("SELECT data FROM benchmarks"):
         batch = json.loads(raw)
         campaigns[batch["id"]] = batch.get("batch",{})
+        if any(p["policy"]=="fixed" or p["profile"]=="stress" for p in campaigns[batch["id"]].get("plans",[])):
+            extended_batches.add(batch["id"])
         for row in batch["rows"]:
             previous.update(a["run_id"] for a in row.get("attempts",[]))
             if row.get("run_id"):
@@ -126,6 +131,7 @@ def catalog(db):
             campaign = artifacts["run"].parent.name
             source = "benchmark" if batch else "single" if config.get("plan") else "cli"
             entry = dict(id=uid, policy=config["policy"],profile=config["profile"],source=source,
+                         extended=batch in extended_batches or config["policy"]=="fixed" or config["profile"]=="stress",
                          campaign=batch or campaign, started=record.get("started_at"),status=state,
                          error=record.get("error"), files=list(artifacts), replaced=uid in previous)
             history[uid], paths[uid] = entry, artifacts
@@ -147,6 +153,7 @@ def catalog(db):
             continue
         r = Report.model_validate_json(raw)
         history[uid] = dict(id=uid, policy=r.policy, profile=r.profile, source="import", campaign="import",
+                            extended=r.policy=="fixed" or r.profile=="stress",
                             started=added,status=r.status,files=["results"],plan=r.plan.model_dump(exclude_none=True) if r.plan else None)
         reports[uid] = r
     groups = {}
@@ -163,7 +170,7 @@ def catalog(db):
         values = {k:median(getattr(r,k) for r in items) for k in FIELDS}
         enrich(values,items,paths)
         values["pod_minutes"] = values.pop("replica_hours") * 60
-        summary.append(dict(**{k:first[k] for k in ("group","source","campaign","policy","profile")},
+        summary.append(dict(**{k:first[k] for k in ("group","source","campaign","policy","profile","extended")},
                             valid=len(items),passed=sum(r.status=="passed" and all(r.slo_met.values()) for r in items),
                             **values))
     return dict(history=sorted(history.values(),key=lambda e:str(e["started"]),reverse=True),

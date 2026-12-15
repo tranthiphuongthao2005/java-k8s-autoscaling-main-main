@@ -54,6 +54,13 @@ Tại **So sánh và xếp hạng**, chọn mẫu tải và đợt từ danh sá
 
 Trong [Kết quả](http://127.0.0.1:5173/#results), chọn CSV, JSON hoặc PDF ở đầu trang để lấy toàn bộ nhóm hợp lệ, kể cả ngoài bộ lọc. Để xuất riêng bộ đang chọn, dùng ba nút trong phần **So sánh và xếp hạng**. JSON tổng hợp chứa nhiều lượt và không dùng trực tiếp với chức năng nhập một file kết quả. Có thể tải từng file gốc ở Lịch sử.
 
+### Fixed Replicas và Stress
+
+- Vào **Chính sách → Fixed Replicas** để chọn 1–5 Pod, mặc định 2. Dashboard tạm tắt các bộ co giãn trong lượt này và khôi phục chính sách trước đó sau khi thu số liệu.
+- Vào **Thiết kế tải → Stress** để đặt RPS nền và đỉnh. Năm giai đoạn giữ nền, tăng đến mức giữa, tăng đến đỉnh, giữ đỉnh và giảm về nền. Mặc định 2–12 RPS trong 100 giây. Giới hạn 20 RPS, 20–120 giây, CPU work 1–200 ms/yêu cầu.
+- Trong **Benchmark**, bật **Thực nghiệm mở rộng** để chọn riêng các chính sách và mẫu tải cần so sánh. Mặc định 4 chính sách × Stress × 3 lần. Muốn đo Fixed cùng các chính sách trên Burst, bỏ Stress và chọn Burst trong chính đợt mở rộng đó. Bật **Dùng cấu hình đã lưu** nếu đã chỉnh thông số. Tắt mở rộng để trở về bộ chính sách và mẫu tải gốc.
+- Trong **Kết quả** hoặc **Lịch sử**, chọn **Chỉ mở rộng** để xem cả các chính sách đối chứng của đợt mở rộng. Dùng nút xuất của bộ so sánh để tải riêng báo cáo đó. Xuất toàn bộ vẫn bao gồm mọi nhóm.
+
 ### Kiểm tra dự báo RPS
 
 Mở [Lịch sử](http://127.0.0.1:5173/#history), lọc **Forecast**, chọn mã lượt và xem **Độ chính xác dự báo**. Đường liền biểu diễn RPS đo bằng Prometheus. Đường đứt biểu diễn dự báo đã dịch đến thời điểm đích. Mở bảng đối chiếu hoặc tải **Dự báo JSON** để kiểm tra từng mẫu. Hai chỉ số sai số có đơn vị RPS, càng nhỏ càng tốt.

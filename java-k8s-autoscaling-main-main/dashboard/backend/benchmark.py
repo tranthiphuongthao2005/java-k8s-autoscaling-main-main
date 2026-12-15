@@ -8,7 +8,7 @@ from . import experiments
 
 
 class Batch(experiments.Model):
-    plans: list[experiments.Plan] = Field(min_length=1, max_length=12)
+    plans: list[experiments.Plan] = Field(min_length=1, max_length=20)
     repeats: int = Field(ge=1, le=10)
     cooldown: int = Field(ge=0, le=600)
 
