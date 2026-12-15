@@ -25,7 +25,26 @@ const {Benchmark,remaining}=await vite.ssrLoadModule('/src/Benchmark.tsx')
 const {Results}=await vite.ssrLoadModule('/src/Results.tsx')
 const {Comparison}=await vite.ssrLoadModule('/src/Comparison.tsx')
 const {ForecastAccuracy}=await vite.ssrLoadModule('/src/ForecastAccuracy.tsx')
+const {Recovery}=await vite.ssrLoadModule('/src/Recovery.tsx')
 await vite.close()
+
+test('Recovery renders a separate post-load window and missing time without inventing zero',async()=>{
+  const host=document.getElementById('root')
+  const root=createRoot(host)
+  const trace={load_start:100,load_end:140,seconds:60,step:5,points:[100,140,200].map(time=>({time,ready:2,desired:2,rps:0})),
+    summary:{reason:'pending',ready_delay_s:15,recovery_delay_s:null,cost_usd:0.0003,pod_minutes:2,rise:110,fall:130,baseline:1}}
+  try{
+    await act(async()=>root.render(createElement(Recovery,{trace})))
+    assert.match(host.textContent,/60 giây sau tải/)
+    assert.match(host.textContent,/0,000300/)
+    assert.equal(host.querySelectorAll('strong')[1].textContent,'—')
+    assert.match(host.textContent,/Chưa quan sát/)
+    const job={status:'running',step:'recovering',phase_at:new Date(0).toISOString(),current:0,rows:[{seconds:40,recovery:60}],batch:{cooldown:0}}
+    assert.equal(remaining(job,15000),45)
+    assert.equal(exportConfig(defaults).recoverySeconds,undefined)
+    assert.equal(exportConfig({...defaults,recoverySeconds:120}).recoverySeconds,120)
+  }finally{await act(async()=>root.unmount())}
+})
 
 test('Forecast chart uses target times and distinguishes missing measurements from zero',async()=>{
   const host=document.getElementById('root')

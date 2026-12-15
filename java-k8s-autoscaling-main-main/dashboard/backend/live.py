@@ -78,7 +78,7 @@ def latest_run(directory, now):
     end = datetime.fromisoformat(record["load_ended_at"]).timestamp() if record.get("load_ended_at") else now
     base = path.name.removesuffix("-run.json")
     p95 = rate = cost = None
-    if status in ("passed", "slo_failed"):
+    if status in ("passed", "slo_failed", "recovering"):
         report = json.loads(path.with_name(base + "-results.json").read_text(encoding="utf-8"))
         if report.get("run_id") != record["run_id"]:
             return None

@@ -8,6 +8,7 @@ from xml.sax.saxutils import escape
 
 from fastapi import HTTPException
 from fastapi.responses import Response
+from . import recovery
 
 LIMITS = (
     "Chỉ tính lượt hợp lệ, kể cả lượt trượt SLO. Loại lượt bị thay thế, bị hủy hoặc thiếu kết quả.",
@@ -51,7 +52,15 @@ def snapshot(data, paths, reports, scope, read):
         uid = entry["id"]
         record = read(paths[uid]["run"]) if uid in paths else {}
         start,end = resource_window(paths.get(uid,{}).get("resources"))
+        trace = recovery.stored(paths.get(uid,{}),uid,read)
+        summary = trace["summary"] if trace else {}
         runs.append(dict(group=entry["group"],load_start=record.get("load_started_at"),
+                         recovery_seconds=trace["seconds"] if trace else None,
+                         recovery_start_unix=trace["load_end"] if trace else None,
+                         recovery_end_unix=trace["load_end"]+trace["seconds"] if trace else None,
+                         ready_delay_s=summary.get("ready_delay_s"), recovery_delay_s=summary.get("recovery_delay_s"),
+                         recovery_reason=summary.get("reason"),post_load_pod_minutes=summary.get("pod_minutes"),
+                         post_load_cost_usd=summary.get("cost_usd"),
                          load_end=record.get("load_ended_at"),resource_start=start,resource_end=end,
                          **reports[uid].model_dump()))
     return dict(version=1,generated_at=datetime.now(timezone.utc).isoformat(),scope=scope,
@@ -170,6 +179,16 @@ def pdf_bytes(doc):
                                 "Đạt" if r["status"]=="passed" else "Trượt"])
                 windows.append(["","Prometheus",stamp(r["resource_start"]),stamp(r["resource_end"]),""])
             details.extend([Spacer(1,5),table(windows,[175,68,111,111,44])])
+            post = [["Mã lượt","Sau tải (s)","Tăng (s)","Thu hồi (s)","Pod-phút","USD sau tải"]]
+            for r in runs:
+                if r.get("recovery_seconds"):
+                    post.append([r["run_id"],r["recovery_seconds"],fmt(r["ready_delay_s"],0),
+                                 fmt(r["recovery_delay_s"],0),fmt(r["post_load_pod_minutes"],3),
+                                 fmt(r["post_load_cost_usd"],6)])
+            if len(post)>1:
+                details.extend([Spacer(1,8),text("Hồi phục sau k6 · chi phí tách riêng khỏi xếp hạng",10,teal,True),
+                                text("Độ trễ từ lần tăng tải đầu và đợt giảm cuối theo kịch bản. Mẫu 5 giây.",9,muted),
+                                table(post,[167,64,57,65,64,92])])
             story.append(KeepTogether(block+details))
             block = []
     pdf.build(story,onFirstPage=frame,onLaterPages=frame)

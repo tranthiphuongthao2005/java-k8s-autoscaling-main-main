@@ -158,6 +158,17 @@ function Experiment({draft:d,change,errors}:FormProps){
         <div className="note">{workload(d).stages.length} giai đoạn · {policies[d.policy]} · {d.settings[d.policy].min}–{d.settings[d.policy].max} Pod</div></>:<div className="empty">Kiểm tra các thông số tải để xem biểu đồ.</div>}
       </section>
     </div>
+    <section className="panel"><h2>Đo hồi phục sau tải</h2>
+      <div className="config-fields">
+        <label className="config-field">Thời gian quan sát
+          <select value={d.recoverySeconds??0} onChange={e=>change({...d,recoverySeconds:Number(e.target.value)})}>
+            <option value={0}>Tắt</option>
+            {[60,120,180].map(n=><option key={n} value={n}>{n} giây</option>)}
+          </select>
+        </label>
+      </div>
+      <p className="note mt-4">Tiếp tục theo dõi Pod sau khi k6 kết thúc. Chi phí sau tải được báo cáo riêng trong Lịch sử. Với Fixed Replicas, giữ nguyên số Pod đến hết thời gian quan sát.</p>
+    </section>
     <section className="panel"><h2>Mục tiêu dịch vụ (SLO)</h2>
       <div className="config-fields slo-fields">
         {field('latencyMs','P95 dưới','ms',limits.latencyMs)}
@@ -198,7 +209,7 @@ export function Setup({experiment,demo,cluster}:{experiment:boolean;demo:boolean
       change({...draft,settings:{...draft.settings,[k]:defaults.settings[k]}})
     }else{
       const k=draft.profile
-      const clean={...draft,cpuMillis:defaults.cpuMillis,latencyMs:defaults.latencyMs,
+      const clean={...draft,recoverySeconds:0,cpuMillis:defaults.cpuMillis,latencyMs:defaults.latencyMs,
         errorPct:defaults.errorPct,violationPct:defaults.violationPct}
       change(k==='custom'?{...clean,custom:defaults.custom}:{...clean,load:{...clean.load,[k]:defaults.load[k]}})
     }
@@ -244,6 +255,7 @@ export function Setup({experiment,demo,cluster}:{experiment:boolean;demo:boolean
     {trial.status==='offline'&&<div className="notice">Chưa kết nối được dịch vụ thực nghiệm.</div>}
     {confirm&&canStart&&<div className="overlay"><section className="panel dialog" role="dialog" aria-modal="true">
       <h2>Chạy {profiles[draft.profile]} với {policies[draft.policy]}?</h2>
+      {!!draft.recoverySeconds&&<p>Giữ khóa cụm để đo thêm {draft.recoverySeconds} giây sau tải.</p>}
       <p>Cụm kind-autoscale-demo sẽ về 1 Pod, chuyển chính sách và tạo tải trong {preview(draft).duration} giây, tối đa {preview(draft).peak} RPS. {draft.policy==='fixed'? `Giữ ${draft.settings.fixed.min} Pod rồi khôi phục chính sách trước đó.`:'Chính sách mới vẫn hoạt động khi lượt chạy hoàn tất.'}</p>
       <div className="row justify-end">
         <button className="btn" onClick={()=>ask(false)}>Quay lại</button>

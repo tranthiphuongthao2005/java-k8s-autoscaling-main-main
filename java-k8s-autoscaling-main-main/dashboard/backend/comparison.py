@@ -67,7 +67,7 @@ def comparisons(groups, examples, campaigns):
     for row in groups:
         report = examples[row["group"]]
         plan = report.plan
-        load = plan.model_dump(exclude={"policy","settings"}) if plan else None
+        load = plan.model_dump(exclude={"policy","settings","recoverySeconds"}) if plan else None
         identity = [row["source"],row["campaign"],report.profile,load,report.cost_assumptions.model_dump()]
         if row.get("extended"):
             identity.append("extended")

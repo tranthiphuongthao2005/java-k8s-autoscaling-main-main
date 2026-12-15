@@ -11,6 +11,7 @@ type Frame = {cluster:Cluster;points:Point[];run:Run|null;at:number}
 type State = 'waiting'|'live'|'reconnecting'|'stale'
 const labels={waiting:'Đang kết nối',live:'Trực tuyến',reconnecting:'Đang kết nối lại',stale:'Dữ liệu cũ'}
 const states:Record<string,string>={passed:'Đạt SLO',slo_failed:'Vi phạm SLO',running:'Tạm tính',collecting:'Đang tổng hợp',
+  recovering:'Đo hồi phục',
   missing_data:'Thiếu dữ liệu',infrastructure_error:'Lỗi hạ tầng',cancelled:'Đã hủy',stale:'Dữ liệu cũ'}
 const time=(value:number)=>new Date(value*1000).toLocaleTimeString('vi-VN')
 const date=(value:number)=>new Date(value*1000).toLocaleDateString('vi-VN')

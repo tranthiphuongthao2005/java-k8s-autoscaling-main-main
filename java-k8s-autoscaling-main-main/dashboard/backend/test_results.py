@@ -63,6 +63,27 @@ class ResultsTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await self.http.get(uid)).json()["forecast"]["mae"],1.5)
         self.assertEqual((await self.http.get(uid+"/files/forecast")).json(),trace)
 
+    async def test_recovery_export_and_load_isolation(self):
+        from .test_recovery import sample
+        self.write(report("b"))
+        r=report("a")
+        r["plan"]["recoverySeconds"]=60
+        self.write(r)
+        trace=sample()
+        trace["summary"]={"cost_usd":100}
+        (self.folder/"a-recovery.json").write_text(json.dumps(trace))
+        data=await self.summary()
+        self.assertEqual(len(data["groups"]),1)
+        self.assertEqual(data["groups"][0]["estimated_resource_cost"],.0009)
+        summary=(await self.http.get("a")).json()["recovery"]["summary"]
+        self.assertAlmostEqual(summary["cost_usd"],.00025)
+        self.assertEqual((await self.http.get("a/files/recovery")).json(),trace)
+        doc=(await self.http.get("export/all/json")).json()
+        self.assertEqual(next(r for r in doc["runs"] if r["run_id"]=="a")["ready_delay_s"],15)
+        self.assertTrue((await self.http.get("export/all/pdf")).content.startswith(b"%PDF"))
+        rows=list(csv.DictReader(io.StringIO((await self.http.get("export/all/csv")).content.decode("utf-8-sig"))))
+        self.assertEqual(next(r for r in rows if r["run_id"]=="b")["post_load_cost_usd"],"")
+
     async def test_exports(self):
         self.write(report("a"))
         self.write(report("b",500))

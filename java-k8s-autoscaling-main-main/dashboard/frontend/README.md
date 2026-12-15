@@ -54,6 +54,12 @@ Tại **So sánh và xếp hạng**, chọn mẫu tải và đợt từ danh sá
 
 Trong [Kết quả](http://127.0.0.1:5173/#results), chọn CSV, JSON hoặc PDF ở đầu trang để lấy toàn bộ nhóm hợp lệ, kể cả ngoài bộ lọc. Để xuất riêng bộ đang chọn, dùng ba nút trong phần **So sánh và xếp hạng**. JSON tổng hợp chứa nhiều lượt và không dùng trực tiếp với chức năng nhập một file kết quả. Có thể tải từng file gốc ở Lịch sử.
 
+### Quan sát hồi phục
+
+Ở [Thiết kế tải](http://127.0.0.1:5173/#experiment), mở **Đo hồi phục sau tải**, chọn 60, 120 hoặc 180 giây. Mặc định tắt để giữ nguyên thời lượng chạy cũ. Với benchmark, bật **Dùng cấu hình đã lưu**. Mỗi lượt sẽ chờ hết cửa sổ quan sát trước khi nghỉ giữa lượt.
+
+Mở mã lượt trong [Lịch sử](http://127.0.0.1:5173/#history) để xem biểu đồ, bảng mẫu và tải **Hồi phục JSON**. Mốc tô màu bắt đầu khi k6 dừng. Độ trễ thu hồi tính từ khi tải bắt đầu giảm nên có thể dài hơn phần thời gian sau k6. Dấu gạch ngang biểu thị chưa đo được. CSV, JSON và PDF tách chi phí sau tải khỏi chi phí dùng để so sánh. Có thể bỏ qua phần quan sát của lượt đơn đang hồi phục mà vẫn giữ kết quả k6.
+
 ### Fixed Replicas và Stress
 
 - Vào **Chính sách → Fixed Replicas** để chọn 1–5 Pod, mặc định 2. Dashboard tạm tắt các bộ co giãn trong lượt này và khôi phục chính sách trước đó sau khi thu số liệu.

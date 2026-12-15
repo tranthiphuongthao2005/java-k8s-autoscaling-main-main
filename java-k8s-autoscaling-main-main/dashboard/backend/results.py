@@ -14,9 +14,9 @@ from pydantic import Field, model_validator
 from tools import experiment as runner
 from .experiments import Model, Plan
 from .comparison import comparisons, enrich
-from . import exports
+from . import exports, recovery
 
-FILES = dict(run="run.json", results="results.json", summary="summary.json", forecast="forecast.json",
+FILES = dict(run="run.json", results="results.json", summary="summary.json", forecast="forecast.json",recovery="recovery.json",
              samples="samples.ndjson", resources="resources.csv", policy="policy.yaml")
 FIELDS = ("http_error_rate", "latency_p95_ms", "slo_violation_rate", "replica_hours",
           "estimated_resource_cost")
@@ -159,8 +159,9 @@ def catalog(db):
     groups = {}
     for uid, r in reports.items():
         entry = history[uid]
+        load_plan = r.plan.model_dump(exclude_none=True,exclude={"recoverySeconds"}) if r.plan else None
         key = json.dumps([entry["source"],entry["campaign"],r.policy,r.profile,
-                          entry.get("plan"),r.cost_assumptions.model_dump()],sort_keys=True)
+                          load_plan,r.cost_assumptions.model_dump()],sort_keys=True)
         entry["group"] = hashlib.sha256(key.encode()).hexdigest()[:12]
         groups.setdefault(key,[]).append(r)
     summary = []
@@ -235,6 +236,7 @@ def router(database):
                 except (ValueError,TypeError,KeyError,OSError,OverflowError):
                     pass
             return dict(record=read(paths[uid]["run"]) if uid in paths else None,forecast=trace,
+                        recovery=recovery.stored(paths.get(uid,{}),uid,read),
                         result=reports.get(uid), logs=logs)
 
     @api.get("/{uid}/files/{kind}")

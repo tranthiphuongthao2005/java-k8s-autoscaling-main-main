@@ -12,7 +12,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from tools import experiment as runner
-from . import cluster, accuracy
+from . import cluster, accuracy, recovery
 
 
 class Model(BaseModel):
@@ -61,6 +61,7 @@ class Plan(Model):
     settings: Settings | Fixed
     cpuMillis: int = Field(ge=1, le=2000)
     scenario: Scenario
+    recoverySeconds: Literal[60,120,180] | None = None
     slo: SLO
 
     @model_validator(mode="after")
@@ -216,7 +217,7 @@ def execute(plan, run_id, stop, notify, log, *, locked=False):
         record["status"] = status
         record["artifacts"] = {key:path.name for key,path in files.items() if path.exists()}
         runner.save(folder / f"{prefix}-run.json", record)
-        notify(status, record.get("load_started_at"))
+        notify(status, record.get("load_ended_at" if status=="recovering" else "load_started_at"))
 
     def checkpoint(seconds=0):
         if stop.wait(seconds):
@@ -275,6 +276,19 @@ def execute(plan, run_id, stop, notify, log, *, locked=False):
                         # Optional telemetry must not invalidate k6 or cost results.
                         record["forecast_warning"] = type(exc).__name__
                         log("Forecast evaluation unavailable: " + type(exc).__name__)
+                if plan.recoverySeconds and status in ("passed","slo_failed"):
+                    stage("recovering")
+                    files["recovery"] = folder / f"{prefix}-recovery.json"
+                    try:
+                        observation = recovery.collect(record,plan,files["results"],stop)
+                        if observation is None:
+                            record["recovery_warning"] = "interrupted"
+                        else:
+                            runner.save(files["recovery"],observation)
+                            log("Recovery: "+json.dumps(observation["summary"]))
+                    except Exception as exc:
+                        record["recovery_warning"] = type(exc).__name__
+                        log("Recovery unavailable: "+type(exc).__name__)
                 restore = fixed
             finally:
                 if restore:

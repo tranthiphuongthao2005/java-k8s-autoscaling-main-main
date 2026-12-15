@@ -7,8 +7,9 @@ import {Charts} from './Overview'
 import {Quality,useLive,Connection} from './Live'
 
 type Plan=ReturnType<typeof exportConfig>
-export type Trial=Job & {plan:Plan;load_started_at:string|null;stopping:boolean}
+export type Trial=Job & {plan:Plan;load_started_at:string|null;load_ended_at?:string;stopping:boolean}
 const labels:Record<string,string>={
+  recovering:'Đang đo hồi phục sau tải',
   Starting:'Đang khởi tạo',checking:'Kiểm tra môi trường',resetting:'Đưa về 1 Pod và chờ tải ổn định',
   activating:'Kích hoạt chính sách',running:'Đang tạo tải',collecting:'Đang tổng hợp kết quả',
   restoring:'Khôi phục chính sách ban đầu',passed:'Đạt SLO',slo_failed:'Vi phạm SLO',
@@ -73,7 +74,9 @@ export function RunPanel({job,stop,busy,offline,dismiss}:{job:Trial;stop:()=>voi
   const {frame,state}=useLive(true,15,0)
   const {plan}=job
   const elapsed=job.load_started_at?(now-Date.parse(job.load_started_at))/1000:0
-  const done=['collecting','passed','slo_failed'].includes(job.step)
+  const recovering=job.step==='recovering'
+  const observed=job.load_ended_at?(now-Date.parse(job.load_ended_at))/1000:elapsed
+  const done=['collecting','recovering','restoring','passed','slo_failed'].includes(job.step)
   const bar=progress(plan,done?Infinity:elapsed)
   const canStop=active&&!job.stopping&&['Starting','checking','resetting','activating','running'].includes(job.step)
   const current=frame?.run?.id===job.id?frame.run:null
@@ -95,7 +98,7 @@ export function RunPanel({job,stop,busy,offline,dismiss}:{job:Trial;stop:()=>voi
       <div className="row between wrap note">
         <span>{job.step==='running'&&target?'Giai đoạn '+(bar.index+1)+'/'+plan.scenario.stages.length+' · Mục tiêu cuối đoạn '+target.target+' RPS':
           job.step==='running'?'Đang chờ các request hoàn tất':'Thời gian chuẩn bị và tổng hợp tính riêng'}</span>
-        <span>Còn {bar.remaining} giây tải</span>
+        <span>{recovering?'Còn '+Math.max(0,Math.ceil((plan.recoverySeconds??0)-observed))+' giây quan sát':'Còn '+bar.remaining+' giây tải'}</span>
       </div></>}
       <div className="row wrap run-config"><span>{plan.policy==='fixed'?plan.settings.min+' Pod cố định':plan.settings.min+'–'+plan.settings.max+' Pod'}</span>
         <span>{plan.cpuMillis} ms CPU/request</span><span>P95 &lt; {plan.slo.latencyMs} ms</span>
@@ -106,6 +109,7 @@ export function RunPanel({job,stop,busy,offline,dismiss}:{job:Trial;stop:()=>voi
       <div className="row between wrap">
         <button className="btn" onClick={()=>showLogs(true)}><TerminalSquare size={16}/>Xem nhật ký</button>
         {canStop&&<button className="btn stop" disabled={busy} onClick={()=>ask(true)}><Square size={15}/>Dừng thực nghiệm</button>}
+        {recovering&&active&&<button className="btn stop" disabled={busy||job.stopping} onClick={stop}>Bỏ qua hồi phục, giữ kết quả tải</button>}
         {!active&&<button className="btn primary" onClick={dismiss}><CheckCircle size={16}/>Về cấu hình</button>}
       </div>
     </section>

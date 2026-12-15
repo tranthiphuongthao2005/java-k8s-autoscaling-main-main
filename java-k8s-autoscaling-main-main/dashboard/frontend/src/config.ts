@@ -7,6 +7,7 @@ export type Profile = keyof typeof profiles
 export type Stage = {seconds:number; target:number}
 export type Settings = {min:number; max:number; target?:number; up?:number; down?:number; samples?:number; horizon?:number}
 export type Draft = {
+  recoverySeconds?:number
   policy: Policy
   settings: Record<Policy,Settings>
   profile: Profile
@@ -121,6 +122,7 @@ export function validate(d:Draft){
   }
   check('cpuMillis',d.cpuMillis,d.profile==='stress'?limits.stressCpu:limits.cpuMillis)
   check('latencyMs',d.latencyMs,limits.latencyMs)
+  if(![0,60,120,180].includes(d.recoverySeconds??0))errors.recoverySeconds='Chọn cửa sổ hồi phục hợp lệ'
   check('errorPct',d.errorPct,limits.percent)
   check('violationPct',d.violationPct,limits.percent)
   return errors
@@ -141,6 +143,7 @@ export function exportConfig(d:Draft){
   const {base,stages}=workload(d)
   return {
     version:1,policy:d.policy,settings:d.settings[d.policy],profile:d.profile,cpuMillis:d.cpuMillis,
+    ...(d.recoverySeconds?{recoverySeconds:d.recoverySeconds}:{}),
     scenario:{executor:'ramping-arrival-rate',startRate:base,timeUnit:'1s',
       stages:stages.map(s=>({duration:s.seconds+'s',target:s.target})),preAllocatedVUs:100,maxVUs:300},
     slo:{latencyMs:d.latencyMs,errorRate:d.errorPct/100,violationRate:d.violationPct/100}

@@ -129,7 +129,10 @@ class Tasks:
             with self.lock:
                 if step == "collecting" and job["stop"].is_set():
                     raise experiments.Cancelled()
-                job.update(step=step, load_started_at=started)
+                if step=="recovering":
+                    job.update(step=step,load_ended_at=started)
+                else:
+                    job.update(step=step,load_started_at=started)
             append(step)
 
         def publish(**changes):
@@ -203,7 +206,7 @@ class Tasks:
                 if job["action"] == "benchmark":
                     return self.control(job, "stop")
                 if job["action"] != "experiment" or job["status"] != "running" or job["step"] not in (
-                        "Starting", "checking", "resetting", "activating", "running"):
+                        "Starting", "checking", "resetting", "activating", "running", "recovering"):
                     raise HTTPException(409, "This task is no longer cancellable")
                 job["stop"].set()
                 job["stopping"] = True

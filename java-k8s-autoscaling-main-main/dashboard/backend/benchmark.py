@@ -17,6 +17,8 @@ class Batch(experiments.Model):
         policies, profiles, pairs = {}, {}, set()
         first = self.plans[0]
         for p in self.plans:
+            if p.recoverySeconds != first.recoverySeconds:
+                raise ValueError("Recovery windows must match")
             if (p.cpuMillis, p.slo) != (first.cpuMillis, first.slo):
                 raise ValueError("CPU work and SLO must match")
             if policies.setdefault(p.policy, p.settings) != p.settings:
@@ -29,7 +31,7 @@ class Batch(experiments.Model):
         return self
 
     def queue(self):
-        return [dict(policy=p.policy, profile=p.profile, repeat=i, status="pending",
+        return [dict(policy=p.policy, profile=p.profile, repeat=i, status="pending",recovery=p.recoverySeconds or 0,
                      seconds=sum(int(s.duration[:-1]) for s in p.scenario.stages))
                 for i in range(1, self.repeats+1) for p in self.plans]
 

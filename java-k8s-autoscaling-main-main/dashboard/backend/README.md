@@ -49,7 +49,7 @@ Backend và CLI ưu tiên kubeconfig riêng do kind xuất trong `dashboard/back
 Kiểm thử bằng máy chủ Kubernetes mô phỏng trên loopback và SQLite tạm.
 
 ```powershell
-.\dashboard\backend\.venv\Scripts\python.exe -m unittest dashboard.backend.test_api dashboard.backend.test_tasks dashboard.backend.test_live dashboard.backend.test_experiments dashboard.backend.test_benchmark dashboard.backend.test_results dashboard.backend.test_comparison dashboard.backend.test_accuracy dashboard.backend.test_extended -v
+.\dashboard\backend\.venv\Scripts\python.exe -m unittest dashboard.backend.test_api dashboard.backend.test_tasks dashboard.backend.test_live dashboard.backend.test_experiments dashboard.backend.test_benchmark dashboard.backend.test_results dashboard.backend.test_comparison dashboard.backend.test_accuracy dashboard.backend.test_extended dashboard.backend.test_recovery -v
 ```
 
 ### Kết quả và lịch sử
@@ -63,6 +63,14 @@ Trung vị được tính riêng theo nguồn, đợt, chính sách, mẫu tải
 `comparisons` tách theo nguồn, đợt, mẫu tải, kịch bản, CPU work, SLO và đơn giá. Mỗi cấu hình chính sách có nhóm riêng. Dùng số lần lặp đã đặt cho benchmark và tối thiểu 3 lượt cho các nguồn khác. JSON nhập thiếu plan chỉ dùng để xem số đo. Chỉ công bố hạng khi có ít nhất hai chính sách và đủ lượt ở các nhóm trong phạm vi so sánh. Nhóm trượt bất kỳ lượt nào bị loại. Ưu tiên chi phí trung vị thấp nhất, sau đó P95 trung vị thấp nhất, đồng hạng nếu cả hai bằng nhau.
 
 Mức tiết kiệm bằng `100 × (chi phí CPU − chi phí nhóm) / chi phí CPU`. Cần duy nhất một nhóm HPA CPU đủ lượt có chi phí dương, kể cả khi nhóm mốc trượt SLO. CPU, RAM và replica mong muốn dùng giá trị đầu mỗi khoảng CSV nhân thời lượng rồi chia tổng thời gian. Đỉnh replica lấy trên tất cả mốc. Báo cáo trung vị các lượt, để trống chỉ số tài nguyên nếu bất kỳ lượt nào thiếu CSV hợp lệ.
+
+### Phản ứng và hồi phục
+
+Plan có thể thêm `recoverySeconds` bằng 60, 120 hoặc 180. Bỏ trường này để chạy như trước. Các lượt trong cùng benchmark phải cùng cửa sổ. Runner giữ khóa và chính sách đến hết thời gian quan sát tính từ lúc k6 kết thúc. Cooldown bắt đầu sau đó. Dừng trong giai đoạn `recovering` bỏ phần quan sát đang thực hiện và giữ kết quả tải. Nếu là Fixed, khôi phục bộ co giãn sau cửa sổ này.
+
+Tệp `*-recovery.json` chứa kịch bản, giờ Unix làm tròn xuống giây, đơn giá và mẫu Prometheus theo bước 5 giây. API chi tiết tính lại từ dữ liệu này. Mốc tăng là đầu đoạn tăng đầu tiên. Mức nền là số Pod Ready ở điểm gần nhất tại hoặc trước mốc tăng. Độ trễ tăng kết thúc khi lần đầu quan sát Ready vượt nền. Thu hồi tính từ đầu đợt giảm cuối sau lần tăng cuối (hoặc lúc k6 dừng nếu không có đoạn giảm) tới mẫu đầu tiên sau khi mở rộng có cả Ready và replica mong muốn không vượt nền. Với tải chu kỳ đây là hai mốc đại diện của cả lượt. Đo theo số Pod của Deployment, không theo danh tính từng Pod. Độ chính xác còn phụ thuộc lịch scrape. RPS quan sát dùng cửa sổ 30 giây.
+
+Chi phí sau tải bằng tổng replica mong muốn tại đầu mỗi khoảng nhân thời lượng, chia 3600 rồi nhân đơn giá mỗi Pod-giờ của lượt. Tính cả Pod nền. Không nội suy qua khoảng thiếu mẫu, không gán 0 khi chưa quan sát được sự kiện. Cửa sổ sau tải được báo cáo riêng từng lượt, không tham gia nhóm so sánh, chi phí khi tạo tải hoặc xếp hạng.
 
 ### Thực nghiệm mở rộng
 

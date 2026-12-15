@@ -5,10 +5,11 @@ import {basePolicies,baseProfiles,defaults,exportConfig,policies,profiles,restor
 import './benchmark.css'
 
 type Batch={plans:ReturnType<typeof exportConfig>[]; repeats:number; cooldown:number}
-type Row={policy:Policy;profile:Profile;repeat:number;seconds:number;status:string;run_id?:string}
+type Row={policy:Policy;profile:Profile;repeat:number;seconds:number;recovery?:number;status:string;run_id?:string}
 type Campaign=Job & {batch:Batch;rows:Row[];current:number;phase_at:string;pausing?:boolean;stopping?:boolean;retry?:number|null}
 const retryable=['infrastructure_error','missing_data','interrupted','cancelled']
 const labels:Record<string,string>={Starting:'Chuẩn bị',checking:'Kiểm tra',resetting:'Chờ ổn định',activating:'Bật chính sách',
+  recovering:'Đo hồi phục',
   paused:'Tạm dừng',interrupted:'Gián đoạn',running:'Đang tạo tải',collecting:'Thu thập',cooldown:'Nghỉ',restoring:'Khôi phục',passed:'Đạt',slo_failed:'Trượt SLO',
   infrastructure_error:'Lỗi hạ tầng',missing_data:'Thiếu dữ liệu',cancelled:'Đã dừng',failed:'Lỗi',pending:'Chờ'}
 function duration(s:number){
@@ -18,8 +19,11 @@ export function remaining(job:Campaign,now:number){
   if(job.status!=='running')return 0
   const {current,rows,batch,phase_at,step}=job
   const elapsed=Math.max(0,Math.floor((now-Date.parse(phase_at))/1000))
-  const rest=job.retry!=null||job.pausing?0:rows.slice(current+1).reduce((sum,row)=>sum+row.seconds+batch.cooldown,0)
-  const load=rows[current].seconds
+  const rest=job.retry!=null||job.pausing?0:rows.slice(current+1).reduce((sum,row)=>sum+row.seconds+(row.recovery??0)+batch.cooldown,0)
+  const recovery=rows[current].recovery??0
+  const load=rows[current].seconds+recovery
+  if(step==='recovering')return rest+Math.max(0,recovery-elapsed)
+  if(step==='collecting')return rest+recovery
   if(step==='cooldown')return rest+load+Math.max(0,batch.cooldown-elapsed)
   if(step==='running')return rest+Math.max(0,load-elapsed)
   return rest+(['Starting','checking','resetting','activating'].includes(step)?load:0)
@@ -87,7 +91,7 @@ export function Benchmark({demo,online,open}:{demo:boolean;online:boolean;open:(
   const blocked=!valid||stressError||needsExtension||demo||!online||!jobs||offline||busy||sending
   const plans=stressError?[]:ps.flatMap(policy=>loads.map(profile=>exportConfig({...draft,profile,policy})))
   const total=ps.length*loads.length*Number(count)
-  const seconds=ps.length*Number(count)*loads.reduce((n,profile)=>n+preview({...draft,profile}).duration,0)+(total-1)*Number(delay)
+  const seconds=ps.length*Number(count)*loads.reduce((n,profile)=>n+preview({...draft,profile}).duration,0)+(total-1)*Number(delay)+total*(draft.recoverySeconds??0)
   async function start(){
     if(blocked)return
     show(false);send(true);fail('')
@@ -135,13 +139,14 @@ export function Benchmark({demo,online,open}:{demo:boolean;online:boolean;open:(
               {!active&&retryable.includes(r.status)&&<button className="btn" disabled={locked||busy||!online}
                 onClick={()=>control('retry/'+job.rows.indexOf(r))}>Chạy lại lượt {job.rows.indexOf(r)+1}</button>}
             </td>)}</tr>)}</tbody></table></div>
-      <p>Ước tính chỉ gồm tải và thời gian nghỉ. Mỗi lượt chờ 1 Pod Ready và 3 mẫu liên tiếp ≤ 0,1 RPS.</p>
+      <p>Ước tính gồm tải, quan sát hồi phục và nghỉ giữa lượt. Mỗi lượt chờ 1 Pod Ready và 3 mẫu liên tiếp ≤ 0,1 RPS.</p>
     </section>}
     {!active&&<section className="panel">
       <div className="row between wrap"><h2>Cấu hình benchmark</h2><label className="row"><input type="checkbox" checked={custom} onChange={()=>useSaved(!custom)}/>Dùng cấu hình đã lưu</label></div>
       <label className="row"><input type="checkbox" checked={extended} onChange={e=>switchSet(e.target.checked)}/>Thực nghiệm mở rộng · Fixed Replicas và Stress</label>
       <Choices<Policy> title="Chính sách" options={extended?policies:basePolicies} selected={ps} set={setPs}/>
       <Choices<Profile> title="Mẫu tải" options={extended?profiles:baseProfiles} selected={loads} set={setLoads}/>
+      <p>Đo hồi phục sau tải · {draft.recoverySeconds?draft.recoverySeconds+' giây mỗi lượt, trước thời gian nghỉ':'Tắt'}. Chỉnh tại <a className="underline" href="#experiment">Thiết kế tải</a> rồi bật Dùng cấu hình đã lưu.</p>
       {extended&&<p>Đợt riêng ngoài bộ 27 lượt. {ps.includes('fixed')&&`Fixed Replicas giữ ${draft.settings.fixed.min} Pod. `}{loads.includes('stress')&&`Stress đạt đỉnh ${draft.load.stress.peak} RPS. `}Dùng cấu hình đã lưu để áp dụng thông số từ trang Chính sách và Thiết kế tải.</p>}
       {needsExtension&&<div role="alert" className="notice">Chọn Fixed Replicas hoặc Stress cho đợt mở rộng.</div>}
       {stressError&&<div role="alert" className="notice">Stress giới hạn 200 ms CPU mỗi yêu cầu. Sửa bản nháp hoặc dùng cấu hình mặc định.</div>}
@@ -161,6 +166,7 @@ export function Benchmark({demo,online,open}:{demo:boolean;online:boolean;open:(
     </div></div>}
     {confirm&&<div className="overlay"><div className="panel dialog" role="dialog" aria-modal="true">
       <h2>Chạy {total} lượt trên kind-autoscale-demo?</h2>
+      {!!draft.recoverySeconds&&<p>Đo hồi phục thêm {draft.recoverySeconds} giây mỗi lượt.</p>}
       {extended&&<p>Đợt mở rộng · {ps.includes('fixed')&&`Fixed ${draft.settings.fixed.min} Pod · `}{loads.includes('stress')&&`Stress tối đa ${draft.load.stress.peak} RPS · `}CPU {draft.cpuMillis} ms</p>}
       <p>{ps.map(k=>policies[k]).join(', ')} · {loads.map(k=>profiles[k]).join(', ')} · {count} lần · nghỉ {delay}s giữa lượt.</p>
       <p>Đợt chạy thay đổi chính sách trên cụm và tiếp tục khi đóng trang. Có thể tạm dừng sau lượt hoặc dừng cả đợt. Khi lỗi hạ tầng hoặc thiếu dữ liệu, hàng đợi sẽ chờ bạn xử lý.</p>

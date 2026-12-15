@@ -3,6 +3,7 @@ import {ArrowLeft,Upload,ChevronRight,Download,RotateCcw} from 'lucide-react'
 import {api,get,num} from './data'
 import {policies,profiles,type Policy,type Profile,type exportConfig} from './config'
 import './results.css'
+import {Recovery,type RecoveryData} from './Recovery'
 import {ForecastAccuracy,type Trace} from './ForecastAccuracy'
 import {ExportLinks} from './ExportLinks'
 import {Comparison,type ComparisonSet,type Measures} from './Comparison'
@@ -12,10 +13,11 @@ type Run=Base & {id:string;started:string;status:string;files:string[];plan?:Ret
 type Group=Base & {valid:number;passed:number;latency_p95_ms:number;http_error_rate:number;slo_violation_rate:number;pod_minutes:number;estimated_resource_cost:number}
 export type ResultGroup=Group & Measures
 type Data={history:Run[];groups:ResultGroup[];warnings:number;comparisons?:ComparisonSet[]}
-type Detail={record:unknown;result:unknown;logs:{at:string;message:string}[];forecast?:Trace|null}
+type Detail={record:unknown;result:unknown;logs:{at:string;message:string}[];forecast?:Trace|null;recovery?:RecoveryData|null}
 const names:Record<string,string>={benchmark:'Benchmark',single:'Chạy đơn',cli:'CLI',import:'JSON nhập'}
 const states:Record<string,string>={passed:'Đạt SLO',slo_failed:'Trượt SLO',cancelled:'Đã dừng',interrupted:'Gián đoạn',missing_data:'Thiếu dữ liệu',infrastructure_error:'Lỗi hạ tầng',running:'Đang chạy',checking:'Kiểm tra',resetting:'Ổn định',activating:'Kích hoạt',collecting:'Thu thập'}
-const files:Record<string,string>={forecast:'Dự báo JSON',results:'Kết quả',run:'Hồ sơ lượt',summary:'k6 JSON',samples:'Mẫu NDJSON',resources:'Tài nguyên CSV',policy:'Chính sách YAML'}
+states.recovering='Đo hồi phục'
+const files:Record<string,string>={recovery:'Hồi phục JSON',forecast:'Dự báo JSON',results:'Kết quả',run:'Hồ sơ lượt',summary:'k6 JSON',samples:'Mẫu NDJSON',resources:'Tài nguyên CSV',policy:'Chính sách YAML'}
 function source(r:Base){
   return (r.extended?'Mở rộng · ':'')+names[r.source]+(r.source==='benchmark'?' · '+r.campaign.slice(0,8):r.source==='cli'?' · '+r.campaign:'')
 }
@@ -45,6 +47,7 @@ function DetailView({run,close,online}:{run:Run;close:()=>void;online:boolean}){
     {error&&<div role="alert" className="notice">{error}</div>}
     <div className="row wrap">{run.files.map(k=><a className="btn" key={k} href={api+'/results/'+encodeURIComponent(run.id)+'/files/'+k}><Download size={15}/>{files[k]}</a>)}</div>
     {data&&<>
+      {data.recovery?<Recovery trace={data.recovery}/>:run.plan?.recoverySeconds?<p>Chưa có số liệu hồi phục cho lượt này.</p>:null}
       {run.policy==='forecast'&&<ForecastAccuracy trace={data.forecast}/>}
       {data.result!=null&&<details open><summary>Số đo và đơn giá</summary><pre>{JSON.stringify(data.result,(k,v)=>k==='plan'?undefined:v,2)}</pre></details>}
       <details><summary>Cấu hình và hồ sơ lượt</summary><pre>{JSON.stringify(data.record??run.plan??'Không có cấu hình trong JSON',null,2)}</pre></details>
@@ -53,6 +56,7 @@ function DetailView({run,close,online}:{run:Run;close:()=>void;online:boolean}){
     </>}
     {confirm&&run.plan&&<div className="overlay"><div className="panel dialog" role="dialog" aria-modal="true">
       <h2>Chạy lại trên kind-autoscale-demo?</h2><p>{policies[run.policy]} · {profiles[run.profile]} · CPU {run.plan.cpuMillis} ms · {run.plan.scenario.stages.reduce((s,x)=>s+parseInt(x.duration),0)} giây · đỉnh {Math.max(run.plan.scenario.startRate,...run.plan.scenario.stages.map(x=>x.target))} RPS</p>
+      {!!run.plan.recoverySeconds&&<p>Quan sát thêm {run.plan.recoverySeconds} giây sau khi dừng tải.</p>}
       <p>Thao tác thay đổi chính sách trên cụm và tạo lượt đơn mới với cấu hình gốc. Kết quả cũ được giữ nguyên.</p>
       <div className="row"><button className="btn" onClick={()=>show(false)}>Hủy</button><button className="btn primary" disabled={busy||!online} onClick={rerun}>Xác nhận chạy</button></div>
     </div></div>}
