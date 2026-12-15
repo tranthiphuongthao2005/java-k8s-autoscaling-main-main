@@ -43,3 +43,9 @@ Trạng thái trực tuyến thể hiện kết nối SSE với backend. Trạng
 npm.cmd --prefix dashboard/frontend test
 npm.cmd --prefix dashboard/frontend run build
 ```
+
+### Benchmark
+
+Mở [Benchmark](http://127.0.0.1:5173/#benchmark). Mặc định chạy 3 chính sách × 3 mẫu × 3 lần, mỗi lượt 140 giây, nghỉ 60 giây giữa lượt. Tổng cộng 89 phút cộng thời gian chuẩn bị, ổn định và thu thập. Chọn **Dùng cấu hình đã lưu** để lấy thông số từ Chính sách và Thiết kế tải khi mở trang. Có thể chọn thêm Custom, lặp 1–10 lần và nghỉ 0–600 giây.
+
+Sau xác nhận, backend giữ khóa suốt đợt. Trượt SLO vẫn có kết quả và tiếp tục. Lỗi hạ tầng hoặc thiếu dữ liệu khiến các lượt còn lại chưa chạy. Xem **Nhật ký** để tra mã lượt trong `results/dashboard/`. Mở lại trang để theo dõi khi backend còn hoạt động. Hàng đợi đang lưu trong RAM. Chưa có nút dừng và khôi phục sau khi khởi động lại backend.

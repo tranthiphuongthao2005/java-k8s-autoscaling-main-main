@@ -21,7 +21,43 @@ const {Setup}=await vite.ssrLoadModule('/src/Setup.tsx')
 const {progress}=await vite.ssrLoadModule('/src/RunPanel.tsx')
 const {defaults,exportConfig}=await vite.ssrLoadModule('/src/config.ts')
 const {demoEnv}=await vite.ssrLoadModule('/src/data.ts')
+const {Benchmark,remaining}=await vite.ssrLoadModule('/src/Benchmark.tsx')
 await vite.close()
+
+test('Benchmark defaults, confirmation, progress matrix and cooldown estimate',async()=>{
+  const host=document.getElementById('root')
+  let root=createRoot(host),job
+  globalThis.fetch=async(url,options)=>{
+    if(options.method==='POST'){
+      assert.ok(url.endsWith('/tasks/benchmark'))
+      const batch=JSON.parse(options.body)
+      const rows=Array.from({length:batch.repeats},(_,i)=>batch.plans.map(p=>({
+        policy:p.policy,profile:p.profile,repeat:i+1,status:'pending',seconds:140
+      }))).flat()
+      rows[0].status='passed'
+      job={action:'benchmark',batch,rows,status:'running',current:1,step:'cooldown',phase_at:new Date().toISOString()}
+      return Response.json(job)
+    }
+    return Response.json(job?[job]:[])
+  }
+  const render=async demo=>act(async()=>root.render(createElement(Benchmark,{demo,online:true})))
+  try{
+    await render(true)
+    assert.ok(host.querySelector('.primary').disabled)
+    await render(false)
+    assert.match(host.textContent,/27 lượt tuần tự · 89 phút/)
+    await act(async()=>host.querySelector('.primary').click())
+    assert.equal(job,undefined)
+    await act(async()=>host.querySelector('.dialog .primary').click())
+    assert.equal(job.rows.length,27)
+    assert.equal(remaining(job,Date.parse(job.phase_at)+30000),5170)
+    await act(async()=>root.unmount())
+    root=createRoot(host)
+    await render(false)
+    assert.equal(host.querySelectorAll('.cell').length,27)
+    assert.match(host.textContent,/Sắp chạy 2/)
+  }finally{await act(async()=>root.unmount())}
+})
 
 test('Elapsed time follows stage boundaries and stops at the total',()=>{
   const plan=exportConfig(defaults)

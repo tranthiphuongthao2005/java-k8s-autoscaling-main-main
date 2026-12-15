@@ -58,6 +58,6 @@ export function Logs({job,close}:{job:Job;close:()=>void}){
 }
 export function Jobs({jobs,open,demo}:{jobs:Job[];open:(job:Job)=>void;demo:boolean}){
   return <section className="panel jobs">{jobs.length?jobs.map(j=><button className="row" key={j.id} onClick={()=>open(j)}>
-    <TerminalSquare size={18}/>{j.action==='experiment'?'Thực nghiệm':actions.find(a=>a[0]===j.action)?.[1]} · {new Date(j.started_at).toLocaleString('vi-VN')}<span className="ml-auto">{states[j.status]??j.status}</span><ChevronRight size={16}/></button>):
+    <TerminalSquare size={18}/>{j.action==='experiment'?'Thực nghiệm':j.action==='benchmark'?'Benchmark':actions.find(a=>a[0]===j.action)?.[1]} · {new Date(j.started_at).toLocaleString('vi-VN')}<span className="ml-auto">{states[j.status]??j.status}</span><ChevronRight size={16}/></button>):
     <div className="empty"><TerminalSquare/>{demo?'Chế độ mẫu không chạy tác vụ':'Chưa có tác vụ trong phiên này'}</div>}</section>
 }

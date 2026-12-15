@@ -5,9 +5,9 @@
 | Mục | Nội dung |
 | --- | --- |
 | Cập nhật gần nhất | 15/12/2026 |
-| Tiến độ | 16/32 đầu việc, 4/8 giai đoạn đã triển khai |
-| Đang làm | Dừng sau Phase 4. [Thiết kế tải](http://127.0.0.1:5173/#experiment) · [Kết quả kiểm thử](dashboard/docs/phase4-verification.md) |
-| Bước tiếp theo | Chờ xác nhận trước 5.1. Chưa chạy kiểm thử xuyên suốt từ trình duyệt thật tới cluster |
+| Tiến độ | 18/32 đầu việc, 4/8 giai đoạn đã triển khai |
+| Đang làm | Dừng sau 5.1–5.2 · [Benchmark](http://127.0.0.1:5173/#benchmark) |
+| Bước tiếp theo | Chờ xác nhận 5.3–5.4. Chưa nghiệm thu Phase 5 trên cluster thật |
 | Cần kiểm tra trước khi chạy thật | Docker, kind, kubectl, Helm, Bash trên Windows, Python, Node.js, k6 và khả năng truy cập Prometheus |
 
 ## Mục tiêu
@@ -75,8 +75,8 @@ Dự kiến đặt mã mới trong `dashboard/frontend/` và `dashboard/backend/
 
 ### 5. Tự động hóa benchmark
 
-- [ ] Cho chọn chính sách, mẫu tải, số lần lặp và cooldown. Mặc định 3 × 3 × 3 = 27 lượt tuần tự, mỗi lượt tải 140 giây, cooldown dự kiến 60 giây giữa các lượt.
-- [ ] Hiển thị ma trận tiến độ, lượt hiện tại, thời gian còn lại và lý do lỗi. Chờ đủ điều kiện ổn định trước lượt kế tiếp.
+- [x] Cho chọn chính sách, mẫu tải, số lần lặp và cooldown. Mặc định 3 × 3 × 3 = 27 lượt tuần tự, mỗi lượt tải 140 giây, cooldown dự kiến 60 giây giữa các lượt.
+- [x] Hiển thị ma trận tiến độ, lượt hiện tại, thời gian còn lại và lý do lỗi. Chờ đủ điều kiện ổn định trước lượt kế tiếp.
 - [ ] Hỗ trợ tạm dừng sau lượt, tiếp tục, dừng và chạy lại riêng lượt lỗi. Lưu hàng đợi để nhận diện lượt gián đoạn sau khi backend khởi động lại.
 - [ ] Tách tác vụ khỏi vòng đời trình duyệt. Không tính trùng lượt thử lại hoặc gộp cấu hình không tương thích.
 
@@ -136,3 +136,4 @@ Phân biệt replica mong muốn dùng tính chi phí với Pod Ready dùng đá
 | 15/12/2026 | Nghiệm thu 3 | Khôi phục mạng kind, khởi động node cũ, thêm k6 portable v2.4.0, sửa lỗi HPA trùng tên Deployment. CPU Burst 559 request đạt SLO. SSE khớp Prometheus ở 13/13 mốc riêng biệt. Một lần đọc kubectl lệch khi HPA tăng Pod. Đạt 23 test backend, 10 runner và 3 dự báo. Xem dashboard/docs/phase3-verification.md. | Dừng trước Phase 4. |
 | 15/12/2026 | 4.1–4.2 | Thêm Setup.tsx, config.ts, setup.css và điều hướng. Tự lưu bản nháp theo chế độ, xem trước tải, kiểm tra giới hạn và xuất JSON. Build đạt, 9/9 test frontend đạt, Vite trả 200 cho các module và API báo CPU HPA active. Chưa kiểm tra trực quan do lỗi khởi tạo trình duyệt. Không chạy tải hay ghi vào cụm. | Dừng trước 4.3. |
 | 15/12/2026 | 4.3–4.4 | Tích hợp experiments.py, RunPanel.tsx, Tasks, runner, k6 và Forecast. 27 test backend, 10 runner, 4 Forecast, 11 frontend và build đạt. Trên cụm thật đã chạy ba chính sách qua API, hủy sớm thêm một lượt CPU, kiểm tra khóa và kết nối lại. Giao diện kiểm thử bằng jsdom với API mô phỏng do trình duyệt tích hợp lỗi khởi tạo. Đã đối chiếu dữ liệu và lưu biên bản. | Giữ HPA CPU, 1/1 Pod Ready. Dừng trước 5.1. |
+| 15/12/2026 | 5.1–5.2 | Thêm benchmark.py, tích hợp Tasks, experiments.py và Benchmark.tsx. 30 test backend và 12 frontend đạt, build đạt với cảnh báo kích thước gói. Mô phỏng 27 lượt, 26 khoảng nghỉ, khóa CLI, lỗi và mở lại trang bằng jsdom. API khỏe, cấu hình rỗng trả 422, Vite trả 200. | Hàng đợi còn trong RAM. Chưa chạy tải thật hoặc kiểm tra trực quan. Dừng trước 5.3. |

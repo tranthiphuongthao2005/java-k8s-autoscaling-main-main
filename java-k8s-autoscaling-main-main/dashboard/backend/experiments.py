@@ -2,6 +2,7 @@
 import json
 import subprocess
 import time
+from contextlib import nullcontext
 from dataclasses import asdict
 from threading import Thread
 from typing import Literal
@@ -166,7 +167,7 @@ def existing():
             for obj in active]
 
 
-def execute(plan, run_id, stop, notify, log):
+def execute(plan, run_id, stop, notify, log, *, locked=False):
     data = plan.model_dump(exclude_none=True)
     config = runner.Config(plan.policy, plan.profile, "dashboard", "http://127.0.0.1:9090", True, data)
     folder = runner.ROOT / "results" / config.campaign
@@ -188,7 +189,7 @@ def execute(plan, run_id, stop, notify, log):
             raise Cancelled()
 
     try:
-        with runner.exclusive(folder.parent):
+        with nullcontext() if locked else runner.exclusive(folder.parent):
             stage("checking")
             if not runner.LAB_CONFIG.is_file():
                 raise RuntimeError("Missing dashboard/backend/data/kind.yaml. Check the lab environment.")

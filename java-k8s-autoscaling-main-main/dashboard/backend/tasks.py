@@ -11,7 +11,7 @@ from fastapi.responses import StreamingResponse
 from kubernetes.config.config_exception import ConfigException
 
 from tools.experiment import now
-from . import operations, experiments
+from . import operations, experiments, benchmark
 
 
 class Tasks:
@@ -28,7 +28,10 @@ class Tasks:
                 del self.jobs[next(iter(self.jobs))]
             job = dict(id=uuid4().hex, action=action, status="running", step="Starting",
                        started_at=now(), ended_at=None, error=None, sequence=0, logs=deque(maxlen=500))
-            if plan:
+            if action == "benchmark":
+                job.update(batch=plan.model_dump(exclude_none=True), rows=plan.queue(),
+                           stop=Event(), current=0, phase_at=now())
+            elif plan:
                 job.update(plan=plan.model_dump(exclude_none=True), stop=Event(), stopping=False, load_started_at=None)
             self.jobs[job["id"]] = job
             self.pool.submit(self.run, job, plan)
@@ -53,10 +56,16 @@ class Tasks:
                 job.update(step=step, load_started_at=started)
             append(step)
 
+        def publish(**changes):
+            with self.lock:
+                job.update(changes)
+
         error = None
         status = "succeeded"
         try:
-            if plan:
+            if job["action"] == "benchmark":
+                status, error = benchmark.execute(plan, job["stop"], publish, append)
+            elif plan:
                 record = experiments.execute(plan, job["id"], job["stop"], progress, append)
                 status, error = record["status"], record["error"]
                 with self.lock:
@@ -74,6 +83,10 @@ class Tasks:
 
     def router(self):
         api = APIRouter(prefix="/api/tasks")
+
+        @api.post("/benchmark", status_code=202)
+        def start_batch(batch: benchmark.Batch):
+            return self.submit("benchmark", batch)
 
         @api.post("/experiment", status_code=202)
         def experiment(plan: experiments.Plan):
