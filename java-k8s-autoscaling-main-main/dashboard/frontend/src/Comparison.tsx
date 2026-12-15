@@ -1,4 +1,5 @@
 import {useState} from 'react'
+import {ExportLinks} from './ExportLinks'
 import {ChartNoAxesColumn,Medal} from 'lucide-react'
 import {policies,profiles,type Policy} from './config'
 import {num} from './data'
@@ -64,6 +65,7 @@ export function Comparison({sets,groups,visible,source,inspect}:Props){
         })}
       </select></div>
     <p>Tối thiểu {required} lượt mỗi nhóm · {current.cpu_ms!=null&&'CPU work '+current.cpu_ms+' ms · '}P95 &lt; {slo.latencyMs} ms · Lỗi &lt; {num(slo.errorRate*100,2)}% · Vi phạm &lt; {num(slo.violationRate*100,2)}%</p>
+    <ExportLinks scope={current.id}/>
     <div className="verdict row"><Medal size={21}/>
       <b>{status==='ready'?(winners.length>1?'Đồng hạng nhất · ':'Hạng nhất · ')+winners.map(g=>chartLabel(g,rows)).join(', '):labels[status]}
       {current.missing.length>0&&' Thiếu '+current.missing.map(k=>policies[k]).join(', ')+'.'}</b>

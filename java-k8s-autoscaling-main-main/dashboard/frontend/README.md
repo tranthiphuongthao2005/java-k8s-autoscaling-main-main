@@ -52,6 +52,8 @@ Trong chế độ dữ liệu thật, mở [Kết quả](http://127.0.0.1:5173/#
 
 Tại **So sánh và xếp hạng**, chọn mẫu tải và đợt từ danh sách. Bộ lọc chính sách giới hạn các đợt có thể chọn, biểu đồ vẫn hiển thị mọi chính sách tương thích trong đợt. Chọn tên chính sách ở phần xếp hạng để kiểm tra các lượt. Dấu gạch ngang chỉ dữ liệu thiếu. Mức tiết kiệm âm cho biết chi phí cao hơn HPA CPU.
 
+Trong [Kết quả](http://127.0.0.1:5173/#results), chọn CSV, JSON hoặc PDF ở đầu trang để lấy toàn bộ nhóm hợp lệ, kể cả ngoài bộ lọc. Để xuất riêng bộ đang chọn, dùng ba nút trong phần **So sánh và xếp hạng**. JSON tổng hợp chứa nhiều lượt và không dùng trực tiếp với chức năng nhập một file kết quả. Có thể tải từng file gốc ở Lịch sử.
+
 ### Benchmark
 
 Mở [Benchmark](http://127.0.0.1:5173/#benchmark). Mặc định chạy 3 chính sách × 3 mẫu × 3 lần, mỗi lượt 140 giây, nghỉ 60 giây giữa lượt. Tổng cộng 89 phút cộng thời gian chuẩn bị, ổn định và thu thập. Chọn **Dùng cấu hình đã lưu** để lấy thông số từ Chính sách và Thiết kế tải khi mở trang. Có thể chọn thêm Custom, lặp 1–10 lần và nghỉ 0–600 giây.

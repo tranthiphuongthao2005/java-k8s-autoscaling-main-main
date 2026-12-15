@@ -1,4 +1,6 @@
 import json
+import csv
+import io
 import sqlite3
 import tempfile
 import unittest
@@ -45,6 +47,32 @@ class ResultsTest(unittest.IsolatedAsyncioTestCase):
 
     async def summary(self):
         return (await self.http.get("http://127.0.0.1:8000/api/results")).raise_for_status().json()
+
+    async def test_exports(self):
+        self.write(report("a"))
+        self.write(report("b",500))
+        other=report("c")
+        other["plan"]["cpuMillis"]=123
+        self.write(other)
+        (self.folder/"a-resources.csv").write_text(
+            "timestamp,replicas,cpu_cores,memory_gib\n2026-01-01T00:00:00+00:00,1,1,1\n"
+            "2026-01-01T00:00:10+00:00,2,1,1\n")
+        doc=(await self.http.get("export/all/json")).raise_for_status().json()
+        self.assertEqual(len(doc["runs"]),3)
+        self.assertTrue(doc["limitations"])
+        self.assertEqual(next(r for r in doc["runs"] if r["run_id"]=="a")["resource_end"],
+                         "2026-01-01T00:00:10+00:00")
+        scope=next(c["id"] for c in doc["comparisons"] if c["cpu_ms"]==50)
+        response=await self.http.get(f"export/{scope}/csv")
+        rows=list(csv.DictReader(io.StringIO(response.content.decode("utf-8-sig"))))
+        self.assertEqual({r["run_id"] for r in rows},{"a","b"})
+        self.assertEqual(float(rows[0]["latency_p95_ms"]),270)
+        self.assertEqual(json.loads(rows[0]["plan"])["cpuMillis"],50)
+        self.assertEqual(rows[0]["rank"],"")
+        pdf=await self.http.get(f"export/{scope}/pdf")
+        self.assertTrue(pdf.content.startswith(b"%PDF"))
+        self.assertIn("attachment",pdf.headers["Content-Disposition"])
+        self.assertEqual((await self.http.get("export/unknown/json")).status_code,404)
 
     async def test_import_validation(self):
         post = self.http.post

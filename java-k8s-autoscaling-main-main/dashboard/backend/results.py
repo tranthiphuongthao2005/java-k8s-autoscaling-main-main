@@ -14,6 +14,7 @@ from pydantic import Field, model_validator
 from tools import experiment as runner
 from .experiments import Model, Plan
 from .comparison import comparisons, enrich
+from . import exports
 
 FILES = dict(run="run.json", results="results.json", summary="summary.json",
              samples="samples.ndjson", resources="resources.csv", policy="policy.yaml")
@@ -176,6 +177,12 @@ def router(database):
     def list_results():
         with closing(sqlite3.connect(database)) as db:
             return catalog(db)[0]
+
+    @api.get("/export/{scope}/{kind}")
+    def export(scope:str,kind:Literal["csv","json","pdf"]):
+        with closing(sqlite3.connect(database)) as db:
+            doc = exports.snapshot(*catalog(db),scope,read)
+        return exports.download(doc,kind)
 
     @api.post("/import",status_code=201)
     async def add(request: Request):

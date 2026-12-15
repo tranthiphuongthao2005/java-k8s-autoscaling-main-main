@@ -40,6 +40,7 @@ test('Comparison charts, savings, ranking and insufficient data',async()=>{
   }
   try{
     await render('ready')
+    for(const ext of ['csv','json','pdf'])assert.ok(host.querySelector('a[href$="/export/example/'+ext+'"]'))
     assert.match(host.textContent,/Hạng nhất · HPA RPS/)
     assert.equal(host.querySelectorAll('figure').length,10)
     assert.match(host.querySelectorAll('figure')[1].textContent,/25,00/)
@@ -76,6 +77,7 @@ test('Results drill down, logs, download and confirmed single run with original 
   try{
     await act(async()=>root.render(createElement(Results,{history:false,demo:false,online:true})))
     assert.match(host.textContent,/1 \/ 2/)
+    assert.ok(host.querySelector('a[href$="/export/all/pdf"]'))
     await click('HPA CPU')
     await click('run123')
     assert.match(host.textContent,/k6 finished/)

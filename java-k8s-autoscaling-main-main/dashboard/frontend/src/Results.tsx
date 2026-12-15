@@ -3,6 +3,7 @@ import {ArrowLeft,Upload,ChevronRight,Download,RotateCcw} from 'lucide-react'
 import {api,get,num} from './data'
 import {policies,profiles,type Policy,type Profile,type exportConfig} from './config'
 import './results.css'
+import {ExportLinks} from './ExportLinks'
 import {Comparison,type ComparisonSet,type Measures} from './Comparison'
 
 type Base={policy:Policy;profile:Profile;campaign:string;source:string;group?:string}
@@ -101,6 +102,7 @@ export function Results({history,demo,online}:{history:boolean;demo:boolean;onli
         <select className="btn" aria-label="Mẫu tải" value={profile} onChange={e=>load(e.target.value)}><option value="">Tất cả mẫu tải</option>{Object.entries(profiles).map(([k,v])=><option value={k} key={k}>{v}</option>)}</select>
         <select className="btn" aria-label="Nguồn" value={origin} onChange={e=>choose(e.target.value)}><option value="">Tất cả nguồn</option>{Object.entries(names).map(([k,v])=><option value={k} key={k}>{v}</option>)}</select>
       </div>}
+      {!showRuns&&!!data?.groups.length&&<ExportLinks scope="all"/>}
       {error&&<div className="notice" role="alert">{error}</div>}
       {message&&<p role="status">{message}</p>}
       {!!data?.warnings&&<div className="notice">{data.warnings} hồ sơ thiếu hoặc sai dữ liệu đã bị loại khỏi thống kê.</div>}

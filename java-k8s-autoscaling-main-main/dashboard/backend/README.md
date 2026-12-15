@@ -64,6 +64,12 @@ Trung vị được tính riêng theo nguồn, đợt, chính sách, mẫu tải
 
 Mức tiết kiệm bằng `100 × (chi phí CPU − chi phí nhóm) / chi phí CPU`. Cần duy nhất một nhóm HPA CPU đủ lượt có chi phí dương, kể cả khi nhóm mốc trượt SLO. CPU, RAM và replica mong muốn dùng giá trị đầu mỗi khoảng CSV nhân thời lượng rồi chia tổng thời gian. Đỉnh replica lấy trên tất cả mốc. Báo cáo trung vị các lượt, để trống chỉ số tài nguyên nếu bất kỳ lượt nào thiếu CSV hợp lệ.
 
+### Xuất báo cáo
+
+GET `/api/results/export/{scope}/{kind}` nhận `all` hoặc mã `comparisons[].id` và định dạng `csv`, `json`, `pdf`. Không có nhóm phù hợp sẽ trả 404. PDF dùng ReportLab từ requirements.txt và Arial trên Windows hoặc DejaVu Sans trên Linux. PDF hiển thị thời gian UTC tới giây. CSV UTF-8 BOM và JSON giữ mốc ISO có múi giờ của nguồn.
+
+CSV có một dòng mỗi lượt hợp lệ. Số đo trung vị của nhóm lặp lại trên từng dòng. Các cột số đo trùng tên có tiền tố `run_` cho giá trị từng lượt. Không cộng các trung vị này. JSON tách `comparisons`, `groups` và `runs`. Hạng để trống nếu chưa thể kết luận. Chi phí là ước tính theo tài nguyên yêu cầu, không phải hóa đơn đám mây.
+
 ### Hàng đợi benchmark
 
 `POST /api/tasks/benchmark` nhận `plans`, `repeats`, `cooldown`. Dùng POST đến `/api/tasks/{id}/pause`, `resume`, `stop` hoặc `retry/{index}` với chỉ số ô từ 0. Các thao tác dùng cùng Origin và X-Lab-Action như chạy đơn. Dùng GET theo mã tác vụ để xem trạng thái.
