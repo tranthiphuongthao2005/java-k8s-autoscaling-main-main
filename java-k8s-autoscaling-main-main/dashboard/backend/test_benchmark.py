@@ -1,5 +1,7 @@
 import tempfile
 import unittest
+from threading import Event
+from fastapi import HTTPException
 from pathlib import Path
 from unittest.mock import Mock, patch
 
@@ -31,6 +33,77 @@ class QueueTest(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.enterContext(patch.object(b.runner,"ROOT",Path(temp.name)))
         self.batch = b.Batch(**matrix())
+        self.db = Path(temp.name)/"lab.sqlite3"
+
+    def manager(self):
+        tasks = Tasks()
+        self.addCleanup(tasks.pool.shutdown)
+        tasks.restore(self.db)
+        return tasks
+
+    def test_retry_only_failed_slot_after_restart(self):
+        tasks = self.manager()
+        self.batch.cooldown = 0
+        good = dict(status="passed",error=None)
+        with patch.object(b.experiments,"execute",side_effect=[good,dict(status="missing_data",error="RPS")]):
+            uid = tasks.submit("benchmark",self.batch)["id"]
+            tasks.pool.shutdown()
+        tasks = self.manager()
+        job = tasks.jobs[uid]
+        original = job["rows"][:2]
+        with self.assertRaises(HTTPException):
+            tasks.control(job,"retry",0)
+        with self.assertRaises(HTTPException):
+            tasks.control(job,"resume")
+        with patch.object(b.experiments,"execute",return_value=good) as run:
+            with tasks.lock:
+                tasks.control(job,"retry",1)
+            tasks.pool.shutdown()
+            run.assert_called_once()
+        self.assertEqual(job["status"],"paused")
+        self.assertEqual(job["rows"][0],original[0])
+        self.assertNotEqual(job["rows"][1]["run_id"],original[1]["run_id"])
+        self.assertEqual(job["rows"][1]["attempts"][0]["run_id"],original[1]["run_id"])
+        tasks = self.manager()
+        with patch.object(b.experiments,"execute",return_value=good) as run:
+            with tasks.lock:
+                tasks.control(tasks.jobs[uid],"resume")
+            tasks.pool.shutdown()
+            self.assertEqual(run.call_count,25)
+        rows = tasks.jobs[uid]["rows"]
+        self.assertEqual(len({r["run_id"] for r in rows}),27)
+        self.assertEqual(tasks.jobs[uid]["status"],"passed")
+
+    def test_interrupted_has_no_automatic_replay(self):
+        tasks = self.manager()
+        with patch.object(tasks.pool,"submit"):
+            uid = tasks.submit("benchmark",self.batch)["id"]
+        job = tasks.jobs[uid]
+        job["rows"][0].update(status="running",run_id="old")
+        tasks.save(job)
+        restored = self.manager()
+        self.assertEqual(restored.jobs[uid]["status"],"interrupted")
+        self.assertEqual(restored.jobs[uid]["rows"][0]["status"],"interrupted")
+        self.assertEqual(restored.jobs[uid]["rows"][1]["status"],"pending")
+
+    def test_pause_and_stop(self):
+        for action in ("pause","stop"):
+            tasks = self.manager()
+            entered, release = Event(), Event()
+            def worker(plan, uid, stop, progress, log, locked):
+                entered.set()
+                release.wait(5)
+                return dict(status="cancelled" if stop.is_set() else "passed",error=None)
+            with patch.object(b.experiments,"execute",worker):
+                uid = tasks.submit("benchmark",self.batch)["id"]
+                self.assertTrue(entered.wait(5))
+                job = tasks.jobs[uid]
+                with tasks.lock:
+                    tasks.control(job,action)
+                release.set()
+                tasks.pool.shutdown()
+            self.assertEqual(job["status"],"paused" if action=="pause" else "cancelled")
+            self.assertEqual(job["rows"][1]["status"],"pending")
 
     def test_bounds_and_shape(self):
         plans = matrix()["plans"]

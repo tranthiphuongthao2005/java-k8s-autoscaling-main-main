@@ -34,21 +34,36 @@ class Batch(experiments.Model):
                 for i in range(1, self.repeats+1) for p in self.plans]
 
 
-def execute(batch, stop, publish, log):
+VALID = {"passed", "slo_failed"}
+RETRYABLE = {"infrastructure_error", "missing_data", "interrupted", "cancelled"}
+
+
+def execute(batch, stop, publish, log, *, snapshot=None, wake=None, retry=None):
     directory = runner.ROOT / "results"
     directory.mkdir(exist_ok=True)
-    rows = batch.queue()
-    outcome = "passed"
+    rows = snapshot.copy() if snapshot else batch.queue()
     with runner.exclusive(directory):
         for index, row in enumerate(rows):
+            if retry is not None and index != retry:
+                continue
+            if row["status"] in VALID:
+                continue
+            if row["status"] != "pending" and retry is None:
+                return row["status"], row.get("error")
+            if wake and wake.is_set():
+                return ("cancelled" if stop.is_set() else "paused"), None
             plan = batch.plans[index % len(batch.plans)]
-            if index and batch.cooldown:
+            if index and batch.cooldown and retry is None:
                 publish(step="cooldown", current=index, phase_at=runner.now(), rows=rows.copy())
                 log(f"Cooldown {batch.cooldown}s")
-                if stop.wait(batch.cooldown):
-                    return "cancelled", None
+                if (wake or stop).wait(batch.cooldown):
+                    return ("cancelled" if stop.is_set() else "paused"), None
 
             run_id = uuid4().hex
+            history = row.get("attempts", [])
+            if row.get("run_id"):
+                history = history + [{k:row.get(k) for k in ("run_id","status","error")}]
+            row = dict(row, attempts=history, error=None)
             log(f"{index+1}/{len(rows)} · {plan.policy} · {plan.profile} · {run_id}")
 
             def progress(step, started):
@@ -63,6 +78,6 @@ def execute(batch, stop, publish, log):
             log(status)
             if status not in ("passed", "slo_failed"):
                 return status, result["error"]
-            if status == "slo_failed":
-                outcome = status
-    return outcome, None
+    if any(r["status"] not in VALID for r in rows):
+        return ("cancelled" if stop.is_set() else "paused"), None
+    return ("slo_failed" if any(r["status"]=="slo_failed" for r in rows) else "passed"), None

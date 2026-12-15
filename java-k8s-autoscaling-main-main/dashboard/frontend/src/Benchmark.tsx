@@ -6,9 +6,10 @@ import './benchmark.css'
 
 type Batch={plans:ReturnType<typeof exportConfig>[]; repeats:number; cooldown:number}
 type Row={policy:Policy;profile:Profile;repeat:number;seconds:number;status:string;run_id?:string}
-type Campaign=Job & {batch:Batch;rows:Row[];current:number;phase_at:string}
+type Campaign=Job & {batch:Batch;rows:Row[];current:number;phase_at:string;pausing?:boolean;stopping?:boolean;retry?:number|null}
+const retryable=['infrastructure_error','missing_data','interrupted','cancelled']
 const labels:Record<string,string>={Starting:'Chuẩn bị',checking:'Kiểm tra',resetting:'Chờ ổn định',activating:'Bật chính sách',
-  running:'Đang tạo tải',collecting:'Thu thập',cooldown:'Nghỉ',restoring:'Khôi phục',passed:'Đạt',slo_failed:'Trượt SLO',
+  paused:'Tạm dừng',interrupted:'Gián đoạn',running:'Đang tạo tải',collecting:'Thu thập',cooldown:'Nghỉ',restoring:'Khôi phục',passed:'Đạt',slo_failed:'Trượt SLO',
   infrastructure_error:'Lỗi hạ tầng',missing_data:'Thiếu dữ liệu',cancelled:'Đã dừng',failed:'Lỗi',pending:'Chờ'}
 function duration(s:number){
   return Math.floor(s/60)+' phút '+String(s%60).padStart(2,'0')+' giây'
@@ -17,7 +18,7 @@ export function remaining(job:Campaign,now:number){
   if(job.status!=='running')return 0
   const {current,rows,batch,phase_at,step}=job
   const elapsed=Math.max(0,Math.floor((now-Date.parse(phase_at))/1000))
-  const rest=rows.slice(current+1).reduce((sum,row)=>sum+row.seconds+batch.cooldown,0)
+  const rest=job.retry!=null||job.pausing?0:rows.slice(current+1).reduce((sum,row)=>sum+row.seconds+batch.cooldown,0)
   const load=rows[current].seconds
   if(step==='cooldown')return rest+load+Math.max(0,batch.cooldown-elapsed)
   if(step==='running')return rest+Math.max(0,load-elapsed)
@@ -59,7 +60,20 @@ export function Benchmark({demo,online,open}:{demo:boolean;online:boolean;open:(
     const clock=window.setInterval(()=>tick(Date.now()),1000)
     return ()=>{active=false;window.clearTimeout(timer);window.clearInterval(clock)}
   },[demo,sending])
-  const job=jobs?.find(j=>j.action==='benchmark') as Campaign|undefined
+  const [selected,select]=useState('')
+  const [stopId,askStop]=useState('')
+  const campaigns=(jobs??[]).filter(j=>j.action==='benchmark') as Campaign[]
+  const job=campaigns.find(j=>j.status==='running')??campaigns.find(j=>j.id===selected)??campaigns[0]
+  async function control(action:string){
+    if(!job||sending||offline||demo)return
+    askStop('');send(true);fail('')
+    try{
+      const next=await get<Campaign>('/tasks/'+job.id+'/'+action,true)
+      update(list=>list?.map(j=>j.id===next.id?next:j))
+      select(next.id)
+    }catch{fail('Không thực hiện được thao tác. Kiểm tra lại trạng thái đợt chạy.')}
+    finally{send(false)}
+  }
   const busy=jobs?.some(j=>j.status==='running')
   const valid=ps.length&&loads.length&&Number.isInteger(+count)&&+count>=1&&+count<=10&&delay!==''&&Number.isInteger(+delay)&&+delay>=0&&+delay<=600
   const blocked=!valid||demo||!online||!jobs||offline||busy||sending
@@ -73,28 +87,46 @@ export function Benchmark({demo,online,open}:{demo:boolean;online:boolean;open:(
       const response=await fetch(api+'/tasks/benchmark',{method:'POST',headers:{'Content-Type':'application/json','X-Lab-Action':'confirm'},
         body:JSON.stringify({plans,repeats:+count,cooldown:+delay}),signal:AbortSignal.timeout(15000)})
       if(!response.ok)throw new Error(response.status===409?'Đang có tác vụ khác.':'API từ chối cấu hình ('+response.status+').')
-      update([await response.json()])
+      select('');update([await response.json()])
     }catch(e){fail(e instanceof Error?e.message:'Không gửi được yêu cầu.');update(undefined)}
     finally{send(false)}
   }
   const active=job?.status==='running'
+  const failed=job?.rows.some(r=>retryable.includes(r.status))
+  const locked=offline||sending||demo
   const current=job?.rows[job.current]
   const done=job?.rows.filter(r=>['passed','slo_failed'].includes(r.status)).length
   return <div className="bench">
     {offline&&<div className="notice">Mất kết nối API. Dữ liệu gần nhất có thể đã cũ.</div>}
     {error&&<div role="alert" className="notice">{error}</div>}
     {job&&current&&<section className="panel">
-      <div className="row between wrap"><h2>{active?'Đang chạy':'Đợt gần nhất'} · {done}/{job.rows.length} lượt có kết quả</h2>
+      <div className="row between wrap"><h2>{active?'Đang chạy':'Benchmark'} · {done}/{job.rows.length} lượt có kết quả</h2>
+        {!active&&campaigns.length>1&&<label className="btn">Đợt
+          <select aria-label="Chọn đợt" value={job.id} onChange={e=>select(e.target.value)}>
+            {campaigns.map(c=><option key={c.id} value={c.id}>{new Date(c.started_at).toLocaleString('vi-VN')} · {labels[c.status]}</option>)}
+          </select></label>}
         <button className="btn" onClick={()=>open(job)}><SquareTerminal size={16}/>Nhật ký</button></div>
       <progress value={done} max={job.rows.length}/>
       <div className="row between wrap"><b>{job.step==='cooldown'&&active?'Sắp chạy':'Lượt'} {job.current+1} · {policies[current.policy]} / {profiles[current.profile]} · Lần {current.repeat}</b>
         <span>{labels[active?job.step:job.status]??job.step}{active&&!offline?' · Còn khoảng '+duration(remaining(job,now)):''}</span></div>
       {job.error&&<div role="alert" className="notice">{job.error}</div>}
+      <div className="row wrap">
+        {active&&!job.stopping&&job.retry==null&&(job.current<job.rows.length-1||job.step==='cooldown')&&
+          <button className="btn" disabled={locked||job.pausing} onClick={()=>control('pause')}>{job.pausing?'Đang chờ tạm dừng…':job.step==='cooldown'?'Tạm dừng':'Tạm dừng sau lượt'}</button>}
+        {!failed&&['paused','interrupted','failed'].includes(job.status)&&
+          <button className="btn primary" disabled={locked||busy||!online} onClick={()=>control('resume')}>Tiếp tục</button>}
+        {['running','paused','interrupted','failed','missing_data','infrastructure_error'].includes(job.status)&&
+          <button className="btn" disabled={locked||job.stopping} onClick={()=>askStop(job.id)}>{job.stopping?'Đang dừng…':'Dừng đợt'}</button>}
+        {!active&&failed&&<p>Chạy lại riêng ô lỗi theo cấu hình gốc. Các lượt còn lại sẽ chờ bạn tiếp tục.</p>}
+      </div>
       <div className="matrix"><table><thead><tr><th>Chính sách</th><th>Mẫu tải</th>
         {Array.from({length:job.batch.repeats},(_,i)=><th key={i}>Lần {i+1}</th>)}</tr></thead>
         <tbody>{job.batch.plans.map((p,i)=><tr key={i}><td>{policies[p.policy]}</td><td>{profiles[p.profile]}</td>
           {job.rows.filter(r=>r.policy===p.policy&&r.profile===p.profile).map(r=>
-            <td key={r.repeat} title={r.run_id}><span className={'cell '+r.status}>{r.status==='pending'&&!active?'Chưa chạy':labels[r.status]??r.status}</span></td>)}</tr>)}</tbody></table></div>
+            <td key={r.repeat} title={r.run_id}><span className={'cell '+r.status}>{r.status==='pending'&&!active?'Chưa chạy':labels[r.status]??r.status}</span>
+              {!active&&retryable.includes(r.status)&&<button className="btn" disabled={locked||busy||!online}
+                onClick={()=>control('retry/'+job.rows.indexOf(r))}>Chạy lại lượt {job.rows.indexOf(r)+1}</button>}
+            </td>)}</tr>)}</tbody></table></div>
       <p>Ước tính chỉ gồm tải và thời gian nghỉ. Mỗi lượt chờ 1 Pod Ready và 3 mẫu liên tiếp ≤ 0,1 RPS.</p>
     </section>}
     {!active&&<section className="panel">
@@ -110,10 +142,15 @@ export function Benchmark({demo,online,open}:{demo:boolean;online:boolean;open:(
         <button className="btn primary" disabled={blocked} onClick={()=>show(true)}><Play size={16}/>Chạy benchmark</button></div>
       <p>{demo?'Chế độ mẫu đã khóa thao tác chạy.':busy?'Đang có tác vụ khác.':'Thời gian trên chưa tính lúc chuẩn bị và chờ cụm ổn định.'}</p>
     </section>}
+    {stopId&&stopId===job?.id&&<div className="overlay"><div className="panel dialog" role="dialog" aria-modal="true">
+      <h2>Dừng đợt benchmark?</h2><p>Backend sẽ dọn dẹp lượt đang chạy và giữ các kết quả đã thu được.</p>
+      <div className="row"><button className="btn" onClick={()=>askStop('')}>Hủy</button>
+        <button className="btn primary" disabled={locked} onClick={()=>control('stop')}>Xác nhận dừng</button></div>
+    </div></div>}
     {confirm&&<div className="overlay"><div className="panel dialog" role="dialog" aria-modal="true">
       <h2>Chạy {total} lượt trên kind-autoscale-demo?</h2>
       <p>{ps.map(k=>policies[k]).join(', ')} · {loads.map(k=>profiles[k]).join(', ')} · {count} lần · nghỉ {delay}s giữa lượt.</p>
-      <p>Đợt chạy thay đổi chính sách trên cụm và tiếp tục khi đóng trang. Hiện chưa hỗ trợ tạm dừng hoặc dừng từ giao diện. Lỗi hạ tầng hoặc thiếu dữ liệu sẽ dừng cả đợt.</p>
+      <p>Đợt chạy thay đổi chính sách trên cụm và tiếp tục khi đóng trang. Có thể tạm dừng sau lượt hoặc dừng cả đợt. Khi lỗi hạ tầng hoặc thiếu dữ liệu, hàng đợi sẽ chờ bạn xử lý.</p>
       <div className="row"><button className="btn" onClick={()=>show(false)}>Hủy</button><button className="btn primary" disabled={blocked} onClick={start}>Xác nhận chạy</button></div>
     </div></div>}
   </div>

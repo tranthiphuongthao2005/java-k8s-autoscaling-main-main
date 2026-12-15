@@ -1,0 +1,14 @@
+.reports .panel{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+.reports .row{gap:9px}
+.reports select.btn{appearance:auto;margin:0;z-index:auto}
+.reports .table-box{overflow:auto;border:1px solid var(--border);border-radius:10px}
+.reports th,.reports td{padding:13px 12px;font-variant-numeric:tabular-nums}
+.reports tbody tr:hover{background:var(--bg)}
+.reports p,.reports small{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.reports td small{display:block;font-family:monospace;font-size:11px;margin-top:5px}
+.reports button.row,.reports .ok{color:var(--accent);font-weight:600}
+.reports .miss{color:#a84b03;background:#ffedd5;border-radius:6px;padding:4px 8px}
+.reports summary,.reports label{cursor:pointer}
+.reports details{border-top:1px solid var(--border);padding-top:15px}
+.reports summary{font-weight:550}
+.reports label:focus-within{outline:2px solid var(--green)}

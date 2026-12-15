@@ -9,6 +9,7 @@ const actions=[
 ] as const
 const states:Record<string,string>={missing:'Chưa cài',installed:'Đã cài',unavailable:'Không khả dụng',ready:'Sẵn sàng',missing_data:'Thiếu dữ liệu',timeout:'Quá thời gian',unreachable:'Mất kết nối',not_found:'Không tìm thấy',running:'Đang chạy',failed:'Thất bại',succeeded:'Thành công'}
 Object.assign(states,{passed:'Đạt SLO',slo_failed:'Vi phạm SLO',cancelled:'Đã dừng',missing_data:'Thiếu dữ liệu',infrastructure_error:'Lỗi hạ tầng'})
+Object.assign(states,{paused:'Tạm dừng',interrupted:'Gián đoạn'})
 export function Manage({env,demo,open}:{env?:Environment;demo:boolean;open:(job:Job)=>void}){
   const [action,select]=useState<typeof actions[number]>()
   const [busy,setBusy]=useState(false)

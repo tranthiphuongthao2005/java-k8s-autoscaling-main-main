@@ -49,5 +49,17 @@ Backend và CLI ưu tiên kubeconfig riêng do kind xuất trong `dashboard/back
 Kiểm thử bằng máy chủ Kubernetes mô phỏng trên loopback và SQLite tạm.
 
 ```powershell
-.\dashboard\backend\.venv\Scripts\python.exe -m unittest dashboard.backend.test_api dashboard.backend.test_tasks dashboard.backend.test_live dashboard.backend.test_experiments -v
+.\dashboard\backend\.venv\Scripts\python.exe -m unittest dashboard.backend.test_api dashboard.backend.test_tasks dashboard.backend.test_live dashboard.backend.test_experiments dashboard.backend.test_benchmark dashboard.backend.test_results -v
 ```
+
+### Kết quả và lịch sử
+
+GET `/api/results` đọc các hồ sơ `results/*/*-run.json`, dữ liệu benchmark và JSON nhập trong SQLite. GET `/api/results/{id}` trả hồ sơ, số đo và nhật ký nếu có. GET `/api/results/{id}/files/{kind}` chỉ tải file cùng tiền tố đã biết. POST `/api/results/import` nhận một báo cáo JSON tối đa 1 MiB với cùng yêu cầu Origin và X-Lab-Action như khi tạo tác vụ.
+
+Trung vị được tính riêng theo nguồn, đợt, chính sách, mẫu tải, cấu hình đầy đủ nếu có và đơn giá. Với dữ liệu CLI thiếu plan, chỉ so sánh trong cùng thư mục chiến dịch. Báo cáo nhập không chứa mã đợt được xếp vào nguồn riêng. Không cộng các lần thử cũ. Pod-phút bằng replica_hours nhân 60. Chi phí dùng USD theo giả định quy đổi của từng báo cáo.
+
+### Hàng đợi benchmark
+
+`POST /api/tasks/benchmark` nhận `plans`, `repeats`, `cooldown`. Dùng POST đến `/api/tasks/{id}/pause`, `resume`, `stop` hoặc `retry/{index}` với chỉ số ô từ 0. Các thao tác dùng cùng Origin và X-Lab-Action như chạy đơn. Dùng GET theo mã tác vụ để xem trạng thái.
+
+Bảng SQLite `benchmarks` lưu cấu hình, từng ô và tối đa 500 dòng log gần nhất mỗi đợt. Mỗi ô thuộc một đợt, một cặp chính sách và mẫu tải, một lần lặp. Chỉ dùng `rows[].run_id` hiện tại có trạng thái `passed` hoặc `slo_failed` khi tổng hợp trong đợt. `attempts` lưu các lần thử trước để truy vết. Chạy backend một tiến trình.

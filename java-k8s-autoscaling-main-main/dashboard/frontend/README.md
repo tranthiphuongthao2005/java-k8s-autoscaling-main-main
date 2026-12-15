@@ -44,8 +44,19 @@ npm.cmd --prefix dashboard/frontend test
 npm.cmd --prefix dashboard/frontend run build
 ```
 
+### Kết quả và lịch sử
+
+Trong chế độ dữ liệu thật, mở [Kết quả](http://127.0.0.1:5173/#results) để lọc bảng trung vị và chọn nhóm. Mở [Lịch sử](http://127.0.0.1:5173/#history) để xem cả lượt lỗi hoặc hủy. Chọn mã lượt để tải file gốc và đọc nhật ký. Với benchmark, nhật ký thuộc cả đợt. Mỗi lượt có plan đầy đủ có thể chạy lại thành một lượt đơn mới sau khi xác nhận.
+
+**Nhập JSON** nhận từng file `*-results.json` của runner có run_id, trạng thái, số đo, cờ SLO và giả định chi phí. Không dùng file summary của k6 hoặc comparison.json đã tổng hợp. Nguồn JSON nhập hiển thị thời điểm nhập. Mã lượt trùng bị từ chối.
+
 ### Benchmark
 
 Mở [Benchmark](http://127.0.0.1:5173/#benchmark). Mặc định chạy 3 chính sách × 3 mẫu × 3 lần, mỗi lượt 140 giây, nghỉ 60 giây giữa lượt. Tổng cộng 89 phút cộng thời gian chuẩn bị, ổn định và thu thập. Chọn **Dùng cấu hình đã lưu** để lấy thông số từ Chính sách và Thiết kế tải khi mở trang. Có thể chọn thêm Custom, lặp 1–10 lần và nghỉ 0–600 giây.
 
-Sau xác nhận, backend giữ khóa suốt đợt. Trượt SLO vẫn có kết quả và tiếp tục. Lỗi hạ tầng hoặc thiếu dữ liệu khiến các lượt còn lại chưa chạy. Xem **Nhật ký** để tra mã lượt trong `results/dashboard/`. Mở lại trang để theo dõi khi backend còn hoạt động. Hàng đợi đang lưu trong RAM. Chưa có nút dừng và khôi phục sau khi khởi động lại backend.
+Sau xác nhận, backend giữ khóa khi chạy và trong thời gian nghỉ. Đóng trang vẫn chạy tiếp. Xem **Nhật ký** để tra mã lượt trong `results/dashboard/`. Dùng danh sách đợt để xem lại benchmark gần đây.
+
+- **Tạm dừng sau lượt** cho phép lượt hiện tại hoàn tất. Trong thời gian nghỉ, thao tác có hiệu lực ngay. **Tiếp tục** chạy các lượt còn chờ, tính lại khoảng nghỉ trước lượt kế tiếp.
+- **Dừng đợt** yêu cầu hủy tải và dọn dẹp. Kết quả đã thu vẫn được giữ. Khi đã thu thập kết quả, lượt hiện tại có thể hoàn tất trước khi dừng.
+- **Chạy lại lượt** chỉ chạy ô lỗi, bị hủy hoặc gián đoạn với cấu hình gốc. Sau khi thành công, nhấn **Tiếp tục** nếu còn lượt chờ. Trượt SLO vẫn là kết quả hợp lệ.
+- SQLite lưu hàng đợi. Sau sự cố backend, kiểm tra cụm và đảm bảo tiến trình k6 cũ đã kết thúc trước khi chạy lại. Backend không tự phát tải khi khởi động.

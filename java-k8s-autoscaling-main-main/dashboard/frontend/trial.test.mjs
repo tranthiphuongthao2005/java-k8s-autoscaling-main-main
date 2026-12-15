@@ -22,7 +22,43 @@ const {progress}=await vite.ssrLoadModule('/src/RunPanel.tsx')
 const {defaults,exportConfig}=await vite.ssrLoadModule('/src/config.ts')
 const {demoEnv}=await vite.ssrLoadModule('/src/data.ts')
 const {Benchmark,remaining}=await vite.ssrLoadModule('/src/Benchmark.tsx')
+const {Results}=await vite.ssrLoadModule('/src/Results.tsx')
 await vite.close()
+
+test('Results drill down, logs, download and confirmed single run with original plan',async()=>{
+  const host=document.getElementById('root')
+  const root=createRoot(host)
+  const plan=exportConfig(defaults)
+  const run={id:'run123',source:'single',group:'g1',started:new Date().toISOString(),
+    policy:'cpu',profile:'burst',status:'passed',files:['resources'],plan}
+  const groups=[{...run,valid:2,passed:1,latency_p95_ms:42,http_error_rate:0,slo_violation_rate:0.01,pod_minutes:3,estimated_resource_cost:0.00045}]
+  let posted
+  globalThis.fetch=async(url,options)=>{
+    if(options.method==='POST'){
+      posted=JSON.parse(options.body)
+      return Response.json({id:'new'})
+    }
+    if(url.endsWith('run123'))return Response.json({record:run,logs:[{at:run.started,message:'k6 finished'}]})
+    return Response.json({groups,history:[run]})
+  }
+  async function click(text){
+    const button=[...host.querySelectorAll('button')].find(b=>b.textContent.includes(text))
+    assert.ok(button&&!button.disabled,text)
+    await act(async()=>button.click())
+  }
+  try{
+    await act(async()=>root.render(createElement(Results,{history:false,demo:false,online:true})))
+    assert.match(host.textContent,/1 \/ 2/)
+    await click('HPA CPU')
+    await click('run123')
+    assert.match(host.textContent,/k6 finished/)
+    assert.ok(host.querySelector('a').href.endsWith('/run123/files/resources'))
+    await click('Chạy lại')
+    assert.equal(posted,undefined)
+    await click('Xác nhận chạy')
+    assert.deepEqual(posted,plan)
+  }finally{await act(async()=>root.unmount())}
+})
 
 test('Benchmark defaults, confirmation, progress matrix and cooldown estimate',async()=>{
   const host=document.getElementById('root')
@@ -56,6 +92,42 @@ test('Benchmark defaults, confirmation, progress matrix and cooldown estimate',a
     await render(false)
     assert.equal(host.querySelectorAll('.cell').length,27)
     assert.match(host.textContent,/Sắp chạy 2/)
+  }finally{await act(async()=>root.unmount())}
+})
+
+test('Benchmark controls target the same campaign and retry only the failed cell',async()=>{
+  const host=document.getElementById('root')
+  const root=createRoot(host)
+  const plan=exportConfig(defaults)
+  const rows=[1,2].map(repeat=>({policy:'cpu',profile:'burst',repeat,status:'pending',seconds:140}))
+  rows[0].status='missing_data'
+  const job={id:'batch1',action:'benchmark',batch:{plans:[plan],repeats:2,cooldown:60},
+    rows,status:'missing_data',current:0,step:'missing_data',phase_at:new Date().toISOString()}
+  const calls=[]
+  globalThis.fetch=async(url,options)=>{
+    if(options.method!=='POST')return Response.json([job])
+    const action=url.split('/tasks/')[1]
+    calls.push(action)
+    if(action==='batch1/retry/0'){rows[0].status='passed';job.status='paused'}
+    if(action==='batch1/resume'){job.current=1;job.status='running';job.step='cooldown'}
+    if(action==='batch1/pause')job.status='paused'
+    if(action==='batch1/stop')job.status='cancelled'
+    return Response.json(job)
+  }
+  async function click(name){
+    const button=[...host.querySelectorAll('button')].find(b=>b.textContent===name)
+    assert.ok(button&&!button.disabled,name)
+    await act(async()=>button.click())
+  }
+  try{
+    await act(async()=>root.render(createElement(Benchmark,{demo:false,online:true})))
+    await click('Chạy lại lượt 1')
+    await click('Tiếp tục')
+    await click('Tạm dừng')
+    await click('Dừng đợt')
+    assert.equal(calls.length,3)
+    await click('Xác nhận dừng')
+    assert.deepEqual(calls,['batch1/retry/0','batch1/resume','batch1/pause','batch1/stop'])
   }finally{await act(async()=>root.unmount())}
 })
 

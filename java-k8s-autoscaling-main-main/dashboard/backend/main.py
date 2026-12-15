@@ -13,6 +13,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from .cluster import snapshot
 from .environment import inspect_environment
 from .tasks import Tasks
+from . import results
 from .metrics import history
 from .live import events
 
@@ -27,8 +28,10 @@ def create_app(database=DB):
     async def lifespan(app):
         database.parent.mkdir(parents=True, exist_ok=True)
         with closing(sqlite3.connect(database)) as db, db:
+            results.initialize(db,database.parent)
             db.execute("""CREATE TABLE IF NOT EXISTS environment (
                 id INTEGER PRIMARY KEY CHECK(id=1), report TEXT NOT NULL)""")
+        tasks.restore(database)
         try:
             yield
         finally:
@@ -36,6 +39,7 @@ def create_app(database=DB):
 
     api = FastAPI(title="Autoscaling Lab", lifespan=lifespan, docs_url=None, redoc_url=None)
     api.include_router(tasks.router())
+    api.include_router(results.router(database))
     api.add_middleware(CORSMiddleware, allow_origins=ORIGINS, allow_methods=["GET", "POST"],
                        allow_headers=["X-Lab-Action", "Last-Event-ID"])
     api.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
@@ -47,7 +51,7 @@ def create_app(database=DB):
         origin = request.headers.get("origin")
         if origin is not None and origin not in ORIGINS:
             return JSONResponse({"detail": "Origin not allowed"}, 403)
-        if request.method == "POST" and request.url.path.startswith("/api/tasks/"):
+        if request.method == "POST" and (request.url.path.startswith("/api/tasks/") or request.url.path=="/api/results/import"):
             if origin not in ORIGINS or request.headers.get("x-lab-action") != "confirm":
                 return JSONResponse({"detail": "Local origin and action header required"}, 403)
         elif request.method not in ("GET", "OPTIONS"):
