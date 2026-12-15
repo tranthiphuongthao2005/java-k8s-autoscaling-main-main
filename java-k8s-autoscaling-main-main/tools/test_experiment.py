@@ -12,6 +12,13 @@ import experiment as exp
 
 
 class RunnerTest(unittest.TestCase):
+    def test_retry_busy_windows_manifest(self):
+        path = self.root/"sample.json"
+        with patch.object(exp.sys,"platform","win32"), patch.object(
+                Path,"replace",side_effect=[PermissionError(),None]) as replace:
+            exp.save(path,{"test":1})
+            self.assertEqual(replace.call_count,2)
+
     def setUp(self):
         tmp = tempfile.TemporaryDirectory(dir=exp.ROOT)
         self.addCleanup(tmp.cleanup)

@@ -11,7 +11,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from tools import experiment as runner
-from . import cluster
+from . import cluster, accuracy
 
 
 class Model(BaseModel):
@@ -111,6 +111,7 @@ def resources(plan):
             if item["name"] in values:
                 item["value"] = str(values[item["name"]])
         container["env"].append({"name": "FORECAST_SAMPLES", "value": str(p.samples)})
+        container["env"].append({"name": "LAB_FORECAST_TRACE", "value": "1"})
         # Existing local images contain the original fixed six-sample module.
         name = "autoscale-forecast-module"
         module = (runner.ROOT / "forecast-controller/forecast.py").read_text(encoding="utf-8")
@@ -132,7 +133,12 @@ def launch(command, checkpoint, log):
         def consume():
             for line in proc.stdout:
                 if line.strip() and not line.startswith("running ("):
-                    log(line.strip()[:500])
+                        message = line.strip()[:500]
+                        try:
+                            log(message)
+                        except UnicodeEncodeError:
+                            # Keep draining the pipe on legacy Windows consoles.
+                            log(ascii(message))
         reader = Thread(target=consume, daemon=True)
         reader.start()
         deadline = time.monotonic() + 240
@@ -215,6 +221,16 @@ def execute(plan, run_id, stop, notify, log, *, locked=False):
                 status = runner.local_run(config, record, files, stage, lambda cmd: launch(cmd, checkpoint, log))
                 if status == "cancelled":
                     raise Cancelled()
+                if plan.policy == "forecast" and status in ("passed","slo_failed"):
+                    files["forecast"] = folder / f"{prefix}-forecast.json"
+                    try:
+                        trace = accuracy.collect(record, plan.settings.horizon, config.prometheus_url)
+                        runner.save(files["forecast"], trace)
+                        log(f"Forecast: {trace['count']} valid pairs")
+                    except Exception as exc:
+                        # Optional telemetry must not invalidate k6 or cost results.
+                        record["forecast_warning"] = type(exc).__name__
+                        log("Forecast evaluation unavailable: " + type(exc).__name__)
             except Exception:
                 stage("restoring")
                 runner.kubectl("delete", "hpa", runner.APP, runner.APP+"-rps", "--ignore-not-found")

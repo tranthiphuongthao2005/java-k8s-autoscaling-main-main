@@ -1,3 +1,4 @@
+import sys
 import tempfile
 import threading
 import unittest
@@ -23,6 +24,15 @@ def draft(policy="cpu"):
 
 
 class ExperimentTest(unittest.TestCase):
+    def test_log_drain_survives_legacy_console(self):
+        lines = []
+        def console(message):
+            lines.append(message.encode("ascii"))
+        command = [sys.executable,"-X","utf8","-c","print(chr(10003));print('complete')"]
+        self.assertEqual(ex.launch(command,threading.Event().wait,console),0)
+        self.assertEqual(lines[-1],b"complete")
+        self.assertEqual(len(lines),2)
+
     def test_validation(self):
         for change in ({"cpuMillis": 2001}, {"profile": "burst"}, {"policy": "forecast"},
                        {"baseUrl": "other"}, {"scenario": {}}, {"version": 5}):

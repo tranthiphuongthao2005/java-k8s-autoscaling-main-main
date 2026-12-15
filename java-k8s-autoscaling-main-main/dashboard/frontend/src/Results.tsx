@@ -3,6 +3,7 @@ import {ArrowLeft,Upload,ChevronRight,Download,RotateCcw} from 'lucide-react'
 import {api,get,num} from './data'
 import {policies,profiles,type Policy,type Profile,type exportConfig} from './config'
 import './results.css'
+import {ForecastAccuracy,type Trace} from './ForecastAccuracy'
 import {ExportLinks} from './ExportLinks'
 import {Comparison,type ComparisonSet,type Measures} from './Comparison'
 
@@ -11,10 +12,10 @@ type Run=Base & {id:string;started:string;status:string;files:string[];plan?:Ret
 type Group=Base & {valid:number;passed:number;latency_p95_ms:number;http_error_rate:number;slo_violation_rate:number;pod_minutes:number;estimated_resource_cost:number}
 export type ResultGroup=Group & Measures
 type Data={history:Run[];groups:ResultGroup[];warnings:number;comparisons?:ComparisonSet[]}
-type Detail={record:unknown;result:unknown;logs:{at:string;message:string}[]}
+type Detail={record:unknown;result:unknown;logs:{at:string;message:string}[];forecast?:Trace|null}
 const names:Record<string,string>={benchmark:'Benchmark',single:'Chạy đơn',cli:'CLI',import:'JSON nhập'}
 const states:Record<string,string>={passed:'Đạt SLO',slo_failed:'Trượt SLO',cancelled:'Đã dừng',interrupted:'Gián đoạn',missing_data:'Thiếu dữ liệu',infrastructure_error:'Lỗi hạ tầng',running:'Đang chạy',checking:'Kiểm tra',resetting:'Ổn định',activating:'Kích hoạt',collecting:'Thu thập'}
-const files:Record<string,string>={results:'Kết quả',run:'Hồ sơ lượt',summary:'k6 JSON',samples:'Mẫu NDJSON',resources:'Tài nguyên CSV',policy:'Chính sách YAML'}
+const files:Record<string,string>={forecast:'Dự báo JSON',results:'Kết quả',run:'Hồ sơ lượt',summary:'k6 JSON',samples:'Mẫu NDJSON',resources:'Tài nguyên CSV',policy:'Chính sách YAML'}
 function source(r:Base){
   return names[r.source]+(r.source==='benchmark'?' · '+r.campaign.slice(0,8):r.source==='cli'?' · '+r.campaign:'')
 }
@@ -44,6 +45,7 @@ function DetailView({run,close,online}:{run:Run;close:()=>void;online:boolean}){
     {error&&<div role="alert" className="notice">{error}</div>}
     <div className="row wrap">{run.files.map(k=><a className="btn" key={k} href={api+'/results/'+encodeURIComponent(run.id)+'/files/'+k}><Download size={15}/>{files[k]}</a>)}</div>
     {data&&<>
+      {run.policy==='forecast'&&<ForecastAccuracy trace={data.forecast}/>}
       {data.result!=null&&<details open><summary>Số đo và đơn giá</summary><pre>{JSON.stringify(data.result,(k,v)=>k==='plan'?undefined:v,2)}</pre></details>}
       <details><summary>Cấu hình và hồ sơ lượt</summary><pre>{JSON.stringify(data.record??run.plan??'Không có cấu hình trong JSON',null,2)}</pre></details>
       <details><summary>{run.source==='benchmark'?'Nhật ký cả đợt':'Nhật ký lượt'} · {data.logs.length} dòng</summary>

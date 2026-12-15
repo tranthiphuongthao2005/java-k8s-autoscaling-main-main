@@ -5,9 +5,9 @@
 | Mục | Nội dung |
 | --- | --- |
 | Cập nhật gần nhất | 15/12/2026 |
-| Tiến độ | 25/32 đầu việc, 6/8 giai đoạn đã triển khai |
-| Đang làm | Dừng sau Phase 6 · [Kết quả và xuất báo cáo](http://127.0.0.1:5173/#results) |
-| Bước tiếp theo | Chờ xác nhận trước 7.1. Chưa chạy benchmark thật đủ 27 lượt |
+| Tiến độ | 26/32 đầu việc, 6/8 giai đoạn đã triển khai |
+| Đang làm | Dừng sau 7.1 · [Kiểm chứng dự báo RPS](dashboard/docs/phase7-forecast-verification.md) |
+| Bước tiếp theo | Chờ xác nhận trước 7.2. Chưa chạy benchmark thật đủ 27 lượt |
 | Cần kiểm tra trước khi chạy thật | Docker, kind, kubectl, Helm, Bash trên Windows, Python, Node.js, k6 và khả năng truy cập Prometheus |
 
 ## Mục tiêu
@@ -94,7 +94,7 @@ Dự kiến đặt mã mới trong `dashboard/frontend/` và `dashboard/backend/
 
 ### 7. Mở rộng đánh giá nghiên cứu
 
-- [ ] Vẽ Actual RPS và Predicted RPS theo đúng thời điểm đích, tính MAE và RMSE trên các cặp mẫu hợp lệ.
+- [x] Vẽ Actual RPS và Predicted RPS theo đúng thời điểm đích, tính MAE và RMSE trên các cặp mẫu hợp lệ.
 - [ ] Bổ sung Fixed Replicas làm mốc so sánh và Stress có giới hạn tải. Tách riêng khỏi bộ 27 lượt gốc.
 - [ ] Đo thời gian từ khi tăng tải đến lúc Pod mới Ready, thời gian thu hồi và chi phí sau tải. Báo cáo riêng cửa sổ hồi phục.
 
@@ -141,3 +141,4 @@ Phân biệt replica mong muốn dùng tính chi phí với Pod Ready dùng đá
 | 15/12/2026 | 6.1–6.2 | Thêm results.py, Results.tsx, lưu nhật ký và nhập JSON trong SQLite. 37 test backend, 14 frontend và build đạt. API đọc 8 hồ sơ, 6 hợp lệ thuộc 5 nhóm. P95 benchmark (44,68777 + 41,74158) / 2 = 43,214675 ms. P95, lỗi HTTP, vi phạm và chi phí CPU Burst khớp phase3-check/comparison.json. Đọc được log và tải CSV. | Chạy lại kiểm thử bằng jsdom với API mô phỏng. Không tạo tải thật. Vite cảnh báo kích thước gói. Dừng trước 6.3. |
 | 15/12/2026 | 6.3–6.4 | Thêm comparison.py và Comparison.tsx. 41 test backend, 15 frontend và build đạt. Đã thử hòa chi phí, trượt SLO, thiếu lượt và thiếu mốc CPU. API đối chiếu CLI Burst với CSV đạt 1017,85 mCPU và 2,36 replica trung bình. 5 bộ thiếu lượt, 1 bộ chỉ có CPU. | Giao diện thử qua jsdom. Vite cảnh báo dung lượng gói. Chưa chạy tải mới. Dừng trước 6.5. |
 | 15/12/2026 | 6.5 | Thêm exports.py và ExportLinks.tsx, xuất toàn bộ hoặc từng bộ so sánh. 42 test backend và 15 frontend đạt, build đạt với cảnh báo kích thước gói. API trả 200 cho ba định dạng. CSV và JSON khớp 7 lượt và chi phí từng lượt. Kiểm tra trực quan 3 trang PDF bằng Poppler. | Chưa đủ dữ liệu để công bố hạng nhất. Thử liên kết bằng jsdom, chưa thao tác trình duyệt thật. Dừng trước Phase 7. |
+| 15/12/2026 | 7.1 | Thêm ghi dự báo trong forecast.py, ghép mốc trong accuracy.py và biểu đồ ForecastAccuracy.tsx. 47 test backend, 5 Forecast, 11 runner, 16 frontend và build đạt. Hai lần thử lỗi Windows bị loại. Lượt 1a3694bd đạt SLO, 5 cặp khớp, MAE 1,082 và RMSE 1,115 RPS. Đã khôi phục CPU HPA, 1/1 Pod Ready. | Xem dashboard/docs/phase7-forecast-verification.md. Giao diện thử bằng jsdom, Vite cảnh báo dung lượng. Dừng trước 7.2. |

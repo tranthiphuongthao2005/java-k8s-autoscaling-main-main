@@ -49,7 +49,7 @@ Backend và CLI ưu tiên kubeconfig riêng do kind xuất trong `dashboard/back
 Kiểm thử bằng máy chủ Kubernetes mô phỏng trên loopback và SQLite tạm.
 
 ```powershell
-.\dashboard\backend\.venv\Scripts\python.exe -m unittest dashboard.backend.test_api dashboard.backend.test_tasks dashboard.backend.test_live dashboard.backend.test_experiments dashboard.backend.test_benchmark dashboard.backend.test_results -v
+.\dashboard\backend\.venv\Scripts\python.exe -m unittest dashboard.backend.test_api dashboard.backend.test_tasks dashboard.backend.test_live dashboard.backend.test_experiments dashboard.backend.test_benchmark dashboard.backend.test_results dashboard.backend.test_comparison dashboard.backend.test_accuracy -v
 ```
 
 ### Kết quả và lịch sử
@@ -63,6 +63,12 @@ Trung vị được tính riêng theo nguồn, đợt, chính sách, mẫu tải
 `comparisons` tách theo nguồn, đợt, mẫu tải, kịch bản, CPU work, SLO và đơn giá. Mỗi cấu hình chính sách có nhóm riêng. Dùng số lần lặp đã đặt cho benchmark và tối thiểu 3 lượt cho các nguồn khác. JSON nhập thiếu plan chỉ dùng để xem số đo. Chỉ công bố hạng khi có ít nhất hai chính sách và đủ lượt ở các nhóm trong phạm vi so sánh. Nhóm trượt bất kỳ lượt nào bị loại. Ưu tiên chi phí trung vị thấp nhất, sau đó P95 trung vị thấp nhất, đồng hạng nếu cả hai bằng nhau.
 
 Mức tiết kiệm bằng `100 × (chi phí CPU − chi phí nhóm) / chi phí CPU`. Cần duy nhất một nhóm HPA CPU đủ lượt có chi phí dương, kể cả khi nhóm mốc trượt SLO. CPU, RAM và replica mong muốn dùng giá trị đầu mỗi khoảng CSV nhân thời lượng rồi chia tổng thời gian. Đỉnh replica lấy trên tất cả mốc. Báo cáo trung vị các lượt, để trống chỉ số tài nguyên nếu bất kỳ lượt nào thiếu CSV hợp lệ.
+
+### Độ chính xác Forecast
+
+Với lượt Forecast trên dashboard, module trong ConfigMap ghi dòng `LAB_FORECAST` gồm mốc Prometheus cuối, thời điểm phát dự báo, khoảng dự báo và giá trị chưa làm tròn. Sau khi thu kết quả, backend đọc log controller, truy vấn trực tiếp Prometheus với cùng biểu thức RPS cửa sổ 30 giây tại từng mốc đích. Tệp `*-forecast.json` nằm cạnh hồ sơ lượt. API chi tiết tính lại từ các điểm trong tệp. Dữ liệu bổ sung này không tham gia xếp hạng hoặc tính chi phí.
+
+Thời gian trong JSON tính bằng mili giây Unix. Chỉ lấy điểm thỏa `start_ms <= origin_ms <= issued_ms < target_ms <= end_ms` với `target_ms = origin_ms + horizon_s * 1000`. Khi trùng đích, lấy dự báo phát sớm nhất. Yêu cầu `observed_ms == target_ms`, giá trị hữu hạn, không âm. Điểm thiếu quan sát có actual bằng null, không nội suy. Với sai số `e = predicted - actual`, MAE bằng `sum(abs(e))/n` và RMSE bằng `sqrt(sum(e²)/n)`. Cả hai bằng null nếu n bằng 0. API trả số cặp hợp lệ và các đích trong cửa sổ. Nếu controller khởi động lại, log trước đó có thể mất.
 
 ### Xuất báo cáo
 

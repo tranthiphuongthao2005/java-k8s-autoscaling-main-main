@@ -24,7 +24,24 @@ const {demoEnv}=await vite.ssrLoadModule('/src/data.ts')
 const {Benchmark,remaining}=await vite.ssrLoadModule('/src/Benchmark.tsx')
 const {Results}=await vite.ssrLoadModule('/src/Results.tsx')
 const {Comparison}=await vite.ssrLoadModule('/src/Comparison.tsx')
+const {ForecastAccuracy}=await vite.ssrLoadModule('/src/ForecastAccuracy.tsx')
 await vite.close()
+
+test('Forecast chart uses target times and distinguishes missing measurements from zero',async()=>{
+  const host=document.getElementById('root')
+  const root=createRoot(host)
+  try{
+    await act(async()=>root.render(createElement(ForecastAccuracy,{trace:null})))
+    assert.match(host.textContent,/chưa có dữ liệu/)
+    const points=[{origin_ms:10000,target_ms:20000,predicted:3,actual:0},
+                  {origin_ms:20000,target_ms:30000,predicted:4,actual:null}]
+    await act(async()=>root.render(createElement(ForecastAccuracy,{trace:{points,horizon_s:10,count:1,mae:3,rmse:3}})))
+    assert.match(host.textContent,/1 \/ 2/)
+    assert.equal(host.querySelector('tbody tr td:nth-child(2)').textContent,new Date(20000).toLocaleTimeString('vi-VN',{hour12:false}))
+    assert.equal(host.querySelector('tbody tr td:nth-child(4)').textContent,'0,000')
+    assert.equal(host.querySelector('tbody tr:last-child td:nth-child(4)').textContent,'—')
+  }finally{await act(async()=>root.unmount())}
+})
 
 test('Comparison charts, savings, ranking and insufficient data',async()=>{
   const host=document.getElementById('root')

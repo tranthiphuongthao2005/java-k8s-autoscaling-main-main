@@ -48,6 +48,21 @@ class ResultsTest(unittest.IsolatedAsyncioTestCase):
     async def summary(self):
         return (await self.http.get("http://127.0.0.1:8000/api/results")).raise_for_status().json()
 
+    async def test_forecast_details_recompute_and_download(self):
+        uid = "forecast1"
+        data = dict(report(uid),plan=draft("forecast"),policy="forecast")
+        record = dict(run_id=uid,started_at="2026-12-15",status="passed",
+                      config=dict(policy="forecast",profile="custom",plan=data["plan"]))
+        for key,value in [("run",record),("results",data)]:
+            (self.folder/f"{uid}-{key}.json").write_text(json.dumps(value))
+        self.assertIsNone((await self.http.get(uid)).json()["forecast"])
+        trace = dict(run_id=uid,start_ms=1000,end_ms=40000,horizon_s=20,mae=999,
+                     points=[dict(origin_ms=5000,issued_ms=5050,horizon_s=20,
+                                  predicted=3.5,actual=2,observed_ms=25000)])
+        (self.folder/f"{uid}-forecast.json").write_text(json.dumps(trace))
+        self.assertEqual((await self.http.get(uid)).json()["forecast"]["mae"],1.5)
+        self.assertEqual((await self.http.get(uid+"/files/forecast")).json(),trace)
+
     async def test_exports(self):
         self.write(report("a"))
         self.write(report("b",500))

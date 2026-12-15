@@ -56,7 +56,15 @@ def now():
 def save(path, data):
     temp = path.with_suffix(".tmp")
     temp.write_text(json.dumps(data, indent=2, allow_nan=False) + "\n", encoding="utf-8")
-    temp.replace(path)
+    # A dashboard reader can briefly hold the destination open on Windows.
+    for attempt in range(6):
+        try:
+            temp.replace(path)
+            return
+        except PermissionError:
+            if sys.platform != "win32" or attempt == 5:
+                raise
+            time.sleep(0.05 * (attempt + 1))
 
 
 @contextmanager

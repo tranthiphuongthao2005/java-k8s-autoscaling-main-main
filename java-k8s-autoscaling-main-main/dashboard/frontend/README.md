@@ -54,6 +54,12 @@ Tại **So sánh và xếp hạng**, chọn mẫu tải và đợt từ danh sá
 
 Trong [Kết quả](http://127.0.0.1:5173/#results), chọn CSV, JSON hoặc PDF ở đầu trang để lấy toàn bộ nhóm hợp lệ, kể cả ngoài bộ lọc. Để xuất riêng bộ đang chọn, dùng ba nút trong phần **So sánh và xếp hạng**. JSON tổng hợp chứa nhiều lượt và không dùng trực tiếp với chức năng nhập một file kết quả. Có thể tải từng file gốc ở Lịch sử.
 
+### Kiểm tra dự báo RPS
+
+Mở [Lịch sử](http://127.0.0.1:5173/#history), lọc **Forecast**, chọn mã lượt và xem **Độ chính xác dự báo**. Đường liền biểu diễn RPS đo bằng Prometheus. Đường đứt biểu diễn dự báo đã dịch đến thời điểm đích. Mở bảng đối chiếu hoặc tải **Dự báo JSON** để kiểm tra từng mẫu. Hai chỉ số sai số có đơn vị RPS, càng nhỏ càng tốt.
+
+Chọn thời lượng tải dài hơn khoảng dự báo, chừa thêm vài chu kỳ lấy mẫu 10 giây. Các lượt cũ và báo cáo JSON nhập riêng có thể thiếu chuỗi dự báo. Không thể suy ra MAE hay RMSE chỉ từ báo cáo tổng hợp của k6.
+
 ### Benchmark
 
 Mở [Benchmark](http://127.0.0.1:5173/#benchmark). Mặc định chạy 3 chính sách × 3 mẫu × 3 lần, mỗi lượt 140 giây, nghỉ 60 giây giữa lượt. Tổng cộng 89 phút cộng thời gian chuẩn bị, ổn định và thu thập. Chọn **Dùng cấu hình đã lưu** để lấy thông số từ Chính sách và Thiết kế tải khi mở trang. Có thể chọn thêm Custom, lặp 1–10 lần và nghỉ 0–600 giây.

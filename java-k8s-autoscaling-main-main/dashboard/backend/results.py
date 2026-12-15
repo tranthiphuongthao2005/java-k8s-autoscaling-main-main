@@ -16,7 +16,7 @@ from .experiments import Model, Plan
 from .comparison import comparisons, enrich
 from . import exports
 
-FILES = dict(run="run.json", results="results.json", summary="summary.json",
+FILES = dict(run="run.json", results="results.json", summary="summary.json", forecast="forecast.json",
              samples="samples.ndjson", resources="resources.csv", policy="policy.yaml")
 FIELDS = ("http_error_rate", "latency_p95_ms", "slo_violation_rate", "replica_hours",
           "estimated_resource_cost")
@@ -218,7 +218,16 @@ def router(database):
             else:
                 raw = db.execute("SELECT data FROM trial_logs WHERE id=?",(uid,)).fetchone()
                 logs = json.loads(raw[0]) if raw else []
-            return dict(record=read(paths[uid]["run"]) if uid in paths else None,
+            trace = None
+            if "forecast" in paths.get(uid,{}) and entry["policy"]=="forecast":
+                try:
+                    from .accuracy import evaluate
+                    raw = read(paths[uid]["forecast"])
+                    if raw["run_id"]==uid:
+                        trace = evaluate(raw["points"],raw["horizon_s"],raw["start_ms"],raw["end_ms"])
+                except (ValueError,TypeError,KeyError,OSError,OverflowError):
+                    pass
+            return dict(record=read(paths[uid]["run"]) if uid in paths else None,forecast=trace,
                         result=reports.get(uid), logs=logs)
 
     @api.get("/{uid}/files/{kind}")
